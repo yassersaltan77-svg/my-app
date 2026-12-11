@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="مُعِين">
+  <title>مُعِين</title>
+  <style>
+    :root {
+      --bg: #07291e;
+      --card: #0b3b2c;
+      --card-2: #104b38;
+      --primary: #34d399;
+      --gold: #d4af37;
+      --text: #f8fafc;
+      --muted: #a7c4b8;
+      --border: #175c45;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 16px 14px calc(90px + env(safe-area-inset-bottom));
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .container { max-width: 520px; margin: 0 auto; }
+
+    .header { text-align: center; padding: 8px 0 14px; }
+    .header h1 { margin: 0; font-size: 26px; color: #ffffff; letter-spacing: 0.5px; }
+    .header .tagline { margin: 4px 0 0; font-size: 12px; color: var(--gold); }
+    .header .date-line { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .hero-prayer {
+      background: linear-gradient(135deg, #0f4c3a, #07291e);
+      border: 1px solid #d4af3755;
+      text-align: center;
+    }
+    .next-name { font-size: 15px; color: #d1fae5; }
+    .countdown { font-size: 32px; font-weight: 800; margin: 6px 0; color: var(--gold); letter-spacing: 1px; }
+
+    select, input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      margin-bottom: 10px;
+      outline: none;
+    }
+
+    .prayer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      background: var(--card-2);
+    }
+    .prayer-row.active {
+      border: 1px solid var(--gold);
+      background: #145c44;
+    }
+    .prayer-time { font-weight: bold; color: var(--gold); font-size: 16px; }
+
+    .tabs-inline { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; }
+    .pill {
+      flex: 1;
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pill.active { background: var(--gold); color: #07291e; border-color: var(--gold); }
+
+    .dhikr-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .dhikr-card:active { transform: scale(0.98); }
+    .dhikr-card.done { opacity: 0.45; border-color: var(--primary); }
+    .dhikr-text { font-size: 17px; line-height: 1.8; margin-bottom: 12px; }
+    .dhikr-footer { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); }
+    .count-badge { background: var(--gold); color: #07291e; font-weight: bold; padding: 4px 12px; border-radius: 20px; }
+
+    .surah-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .surah-num {
+      width: 34px; height: 34px;
+      border-radius: 10px;
+      background: var(--card-2);
+      color: var(--gold);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: bold; font-size: 14px;
+    }
+    .quran-reader { line-height: 2.3; text-align: justify; font-family: 'Amiri', 'Traditional Arabic', serif; padding: 10px 4px; }
+    .ayah-num { color: var(--gold); font-size: 0.85em; margin: 0 4px; }
+
+    .juz-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .juz-box {
+      padding: 10px 4px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      text-align: center;
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .juz-box.done {
+      background: var(--gold);
+      color: #07291e;
+      border-color: var(--gold);
+    }
+    .progress-bar {
+      width: 100%;
+      height: 10px;
+      background: var(--bg);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 10px 0 4px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--gold);
+      width: 0%;
+      transition: width 0.25s;
+    }
+
+    .tasbih-circle {
+      width: 190px; height: 190px;
+      border-radius: 50%;
+      background: radial-gradient(circle at top, #17694f, #07291e);
+      border: 2px solid var(--gold);
+      margin: 18px auto;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 0 0 30px #d4af3733;
+      cursor: pointer; user-select: none;
+    }
+    .tasbih-circle:active { transform: scale(0.95); }
+    .tasbih-num { font-size: 46px; font-weight: 800; color: white; }
+    .tasbih-sub { font-size: 13px; color: var(--gold); }
+
+    .btn {
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-gold { background: var(--gold); color: #07291e; border-color: var(--gold); }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #062118ee;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
+      z-index: 100;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 11px; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--gold); font-weight: bold; }
+    .nav-icon { font-size: 19px; }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>🌙 مُعِين</h1>
+    <p class="tagline">تطبيقك الشامل لكل ما يُعينك على طاعة الله في يومك</p>
+    <p class="date-line" id="hijriDate">جاري تحميل التاريخ...</p>
+  </div>
+
+  <!-- 1. قسم الصلاة -->
+  <section id="sec-prayer">
+    <div class="card hero-prayer">
+      <div class="next-name" id="nextPrayerName">الصلاة القادمة</div>
+      <div class="countdown" id="countdown">--:--:--</div>
+      <div style="font-size:12px; color:var(--muted);" id="locationLabel">جدة، السعودية</div>
+    </div>
+
+    <div class="card">
+      <button class="btn btn-gold" style="width:100%; margin-bottom:10px;" onclick="detectGPS()">📍 تحديد موقعي تلقائياً (GPS)</button>
+
+      <label style="font-size:13px; color:var(--muted); display:block; margin-bottom:6px;">أو اختر مدينتك في السعودية:</label>
+      <select id="citySelect" onchange="changeCity()">
+        <option value="Jeddah">جدة</option>
+        <option value="Makkah">مكة المكرمة</option>
+        <option value="Madinah">المدينة المنورة</option>
+        <option value="Riyadh">الرياض</option>
+        <option value="Dammam">الدمام</option>
+        <option value="Khobar">الخبر</option>
+        <option value="Dhahran">الظهران</option>
+        <option value="Al Ahsa">الأحساء</option>
+        <option value="Jubail">الجبيل</option>
+        <option value="Taif">الطائف</option>
+        <option value="Abha">أبها</option>
+        <option value="Khamis Mushait">خميس مشيط</option>
+        <option value="Tabuk">تبوك</option>
+        <option value="Hail">حائل</option>
+        <option value="Buraydah">القصيم (بريدة)</option>
+        <option value="Jazan">جازان</option>
+        <option value="Najran">نجران</option>
+        <option value="Al Bahah">الباحة</option>
+        <option value="Sakaka">الجوف (سكاكا)</option>
+        <option value="Arar">عرعر</option>
+        <option value="Yanbu">ينبع</option>
+        <option value="Hafar Al-Batin">حفر الباطن</option>
+        <option value="Al-Kharj">الخرج</option>
+      </select>
+
+      <div style="display:flex; gap:6px; margin-bottom:12px;">
+        <input type="text" id="customCityInput" placeholder="أو اكتب اسم أي مدينة (بالإنجليزي مثل London)..." style="margin-bottom:0;">
+        <button class="btn" onclick="searchCustomCity()">بحث</button>
+      </div>
+
+      <div id="prayersList">جاري تحميل المواقيت...</div>
+    </div>
+  </section>
+
+  <!-- 2. قسم الأذكار -->
+  <section id="sec-adhkar" class="hidden">
+    <div class="tabs-inline">
+      <div class="pill active" onclick="showAdhkar('morning', this)">☀️ الصباح</div>
+      <div class="pill" onclick="showAdhkar('evening', this)">🌙 المساء</div>
+      <div class="pill" onclick="showAdhkar('afterPrayer', this)">🕌 بعد الصلاة</div>
+      <div class="pill" onclick="showAdhkar('ramadan', this)">✨ أدعية رمضان</div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <span style="font-size:13px; color:var(--muted);">اضغط على الذكر للعدّ</span>
+      <button class="btn" onclick="resetAdhkar()">إعادة الكل ↺</button>
+    </div>
+    <div id="adhkarList"></div>
+  </section>
+
+  <!-- 3. قسم القرآن الكريم -->
+  <section id="sec-quran" class="hidden">
+    <div id="quranListView">
+      <div id="lastReadBox" class="card hidden" style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-size:12px; color:var(--muted);">آخر سورة قرأتها</div>
+          <div id="lastReadName" style="font-weight:bold; color:var(--gold);"></div>
+        </div>
+        <button class="btn btn-gold" onclick="openLastSurah()">متابعة القراءة</button>
+      </div>
+      <input type="text" id="surahSearch" placeholder="🔍 ابحث باسم السورة..." oninput="filterSurahs()">
+      <div id="surahsContainer">جاري تحميل فهرس السور...</div>
+    </div>
+
+    <div id="quranReaderView" class="hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+        <button class="btn" onclick="closeSurah()">→ السور</button>
+        <strong id="readerTitle" style="color:var(--gold);"></strong>
+        <div style="display:flex; gap:6px;">
+          <button class="btn" onclick="changeFont(2)">أ+</button>
+          <button class="btn" onclick="changeFont(-2)">أ-</button>
+        </div>
+      </div>
+      <div class="card">
+        <div id="bismillah" style="text-align:center; color:var(--gold); font-size:20px; margin-bottom:12px;">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+        <div id="ayahsContainer" class="quran-reader" style="font-size:22px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. قسم رمضان -->
+  <section id="sec-ramadan" class="hidden">
+    <div class="card hero-prayer">
+      <div class="next-name">🌙 المتبقي على شهر رمضان المبارك 1448 هـ</div>
+      <div class="countdown" id="ramadanDays">-- يوماً</div>
+      <div style="font-size:12px; color:var(--muted);">تقديرياً: 8 فبراير 2027 (يُؤكد بالرؤية الشرعية)</div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="margin:0; font-size:18px; color:var(--gold);">📖 متابع ختمة القرآن</h2>
+        <button class="btn" style="font-size:12px; padding:6px 10px;" onclick="resetKhatmah()">تصفير</button>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="khatmahFill"></div></div>
+      <div style="font-size:13px; color:var(--muted);" id="khatmahText">أتممت 0 من 30 جزءاً</div>
+      <div class="juz-grid" id="juzGrid"></div>
+    </div>
+  </section>
+
+  <!-- 5. قسم المسبحة -->
+  <section id="sec-tasbih" class="hidden">
+    <div class="card" style="text-align:center;">
+      <select id="dhikrSelect" onchange="resetTasbihOnly()">
+        <option value="سبحان الله">سبحان الله</option>
+        <option value="الحمد لله">الحمد لله</option>
+        <option value="الله أكبر">الله أكبر</option>
+        <option value="لا إله إلا الله">لا إله إلا الله</option>
+        <option value="أستغفر الله العظيم">أستغفر الله العظيم</option>
+        <option value="لا حول ولا قوة إلا بالله">لا حول ولا قوة إلا بالله</option>
+        <option value="اللهم صلِّ وسلم على نبينا محمد">اللهم صلِّ وسلم على نبينا محمد</option>
+      </select>
+
+      <div class="tabs-inline" style="margin-top:8px;">
+        <div class="pill active" onclick="setTarget(33, this)">الهدف: 33</div>
+        <div class="pill" onclick="setTarget(100, this)">الهدف: 100</div>
+        <div class="pill" onclick="setTarget(0, this)">مفتوح</div>
+      </div>
+
+      <div class="tasbih-circle" onclick="hitTasbih()">
+        <div class="tasbih-num" id="tasbihCount">0</div>
+        <div class="tasbih-sub" id="tasbihTargetText">من 33</div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+        <span style="font-size:14px; color:var(--muted);">المجموع الكلي: <strong id="totalTasbih" style="color:var(--gold);">0</strong></span>
+        <button class="btn" onclick="resetTasbihOnly()">تصفير العدّاد ↺</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- شريط التنقل السفلي -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="switchTab('prayer', this)">
+    <span class="nav-icon">🕌</span><span>الصلاة</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('adhkar', this)">
+    <span class="nav-icon">📿</span><span>الأذكار</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('quran', this)">
+    <span class="nav-icon">📖</span><span>القرآن</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('ramadan', this)">
+    <span class="nav-icon">🌙</span><span>رمضان</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('tasbih', this)">
+    <span class="nav-icon">✨</span><span>المسبحة</span>
+  </button>
+</nav>
+
+<script>
+  const store = {
+    get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} }
+  };
+
+  function switchTab(tab, btn) {
+    ['prayer', 'adhkar', 'quran', 'ramadan', 'tasbih'].forEach(t => {
+      document.getElementById('sec-' + t).classList.toggle('hidden', t !== tab);
+    });
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (tab === 'quran' && surahsData.length === 0) loadSurahs();
+  }
+
+  // ===== 1. مواقيت الصلاة + GPS =====
+  let prayerTimings = null;
+  const prayerNames = { Fajr: 'الفجر', Sunrise: 'الشروق', Dhuhr: 'الظهر', Asr: 'العصر', Maghrib: 'المغرب', Isha: 'العشاء' };
+
+  function initCity() {
+    const mode = store.get('moeen_loc_mode', 'city');
+    if (mode === 'gps') {
+      const lat = store.get('moeen_lat', '');
+      const lon = store.get('moeen_lon', '');
+      if (lat && lon) {
+        document.getElementById('locationLabel').textContent = 'موقعك الحالي (GPS)';
+        fetchPrayersByCoords(lat, lon);
+        return;
+      }
+    }
+    const savedCity = store.get('moeen_city', 'Jeddah');
+    const sel = document.getElementById('citySelect');
+    if ([...sel.options].some(o => o.value === savedCity)) {
+      sel.value = savedCity;
+      document.getElementById('locationLabel').textContent = sel.options[sel.selectedIndex].text + '، السعودية';
+    } else {
+      document.getElementById('locationLabel').textContent = savedCity;
+    }
+    fetchPrayersByCity(savedCity);
+  }
+
+  function changeCity() {
+    const sel = document.getElementById('citySelect');
+    const city = sel.value;
+    store.set('moeen_loc_mode', 'city');
+    store.set('moeen_city', city);
+    document.getElementById('locationLabel').textContent = sel.options[sel.selectedIndex].text + '، السعودية';
+    fetchPrayersByCity(city);
+  }
+
+  function searchCustomCity() {
+    const val = document.getElementById('customCityInput').value.trim();
+    if (!val) return;
+    store.set('moeen_loc_mode', 'city');
+    store.set('moeen_city', val);
+    document.getElementById('locationLabel').textContent = val;
+    fetchPrayersByCity(val, '');
+  }
+
+  function detectGPS() {
+    if (!navigator.geolocation) {
+      alert('المتصفح لا يدعم تحديد الموقع، اختر مدينتك من القائمة.');
+      return;
+    }
+    document.getElementById('prayersList').innerHTML = '<p style="text-align:center; color:var(--muted);">جاري تحديد موقعك...</p>';
+    navigator.geolocation.getCurrentPosition(pos => {
+      const lat = pos.coords.latitude.toFixed(4);
+      const lon = pos.coords.longitude.toFixed(4);
+      store.set('moeen_loc_mode', 'gps');
+      store.set('moeen_lat', lat);
+      store.set('moeen_lon', lon);
+      document.getElementById('locationLabel').textContent = 'موقعك الحالي (GPS)';
+      fetchPrayersByCoords(lat, lon);
+    }, () => {
+      alert('تعذر الوصول للموقع. تأكد من تفعيل الموقع لـ Safari أو اختر مدينتك من القائمة.');
+      initCity();
+    });
+  }
+
+  async function fetchPrayersByCity(city, country = 'Saudi Arabia') {
+    const listEl = document.getElementById('prayersList');
+    listEl.innerHTML = '<p style="text-align:center; color:var(--muted);">جاري التحديث...</p>';
+    try {
+      const url = country
+        ? `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}&method=4`
+        : `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(city)}&country=&method=4`;
+      const res = await fetch(url);
+      const json = await res.json();
+      applyPrayerData(json.data);
+    } catch {
+      listEl.innerHTML = '<p style="text-align:center; color:#ef4444;">تعذر جلب المواقيت، تأكد من الاسم والإنترنت.</p>';
+    }
+  }
+
+  async function fetchPrayersByCoords(lat, lon) {
+    try {
+      const res = await fetch(`https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lon}&method=4`);
+      const json = await res.json();
+      applyPrayerData(json.data);
+    } catch {
+      document.getElementById('prayersList').innerHTML = '<p style="text-align:center; color:#ef4444;">تعذر جلب المواقيت.</p>';
+    }
+  }
+
+  function applyPrayerData(d) {
+    prayerTimings = d.timings;
+    const h = d.date.hijri;
+    document.getElementById('hijriDate').textContent = `${h.weekday.ar}، ${h.day} ${h.month.ar} ${h.year} هـ`;
+    renderPrayers();
+  }
+
+  function to12h(timeStr) {
+    const [hStr, mStr] = timeStr.split(':');
+    let h = parseInt(hStr, 10);
+    const ampm = h >= 12 ? 'م' : 'ص';
+    h = h % 12 || 12;
+    return `${h}:${mStr} ${ampm}`;
+  }
+
+  function renderPrayers() {
+    if (!prayerTimings) return;
+    const now = new Date();
+    const order = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+    let nextKey = null;
+    let nextTime = null;
+
+    for (const k of order) {
+      const [hh, mm] = prayerTimings[k].split(':').map(Number);
+      const t = new Date(now);
+      t.setHours(hh, mm, 0, 0);
+      if (t > now) { nextKey = k; nextTime = t; break; }
+    }
+    if (!nextKey) {
+      nextKey = 'Fajr';
+      const [hh, mm] = prayerTimings.Fajr.split(':').map(Number);
+      nextTime = new Date(now);
+      nextTime.setDate(nextTime.getDate() + 1);
+      nextTime.setHours(hh, mm, 0, 0);
+    }
+
+    const diff = Math.max(0, Math.floor((nextTime - now) / 1000));
+    const hrs = String(Math.floor(diff / 3600)).padStart(2, '0');
+    const mins = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+    const secs = String(diff % 60).padStart(2, '0');
+
+    document.getElementById('nextPrayerName').textContent = `المتبقي لصلاة ${prayerNames[nextKey]}`;
+    document.getElementById('countdown').textContent = `${hrs}:${mins}:${secs}`;
+
+    document.getElementById('prayersList').innerHTML = order.map(k => `
+      <div class="prayer-row ${k === nextKey ? 'active' : ''}">
+        <span>${prayerNames[k]}</span>
+        <span class="prayer-time">${to12h(prayerTimings[k])}</span>
+      </div>
+    `).join('');
+  }
+  setInterval(renderPrayers, 1000);
+
+  // ===== 2. الأذكار =====
+  const adhkarDB = {
+    morning: [
+      { text: 'أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ.', count: 1 },
+      { text: 'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ.', count: 1 },
+      { text: 'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ.', count: 3 },
+      { text: 'رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ نَبِيًّا.', count: 3 },
+      { text: 'حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ.', count: 7 },
+      { text: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ.', count: 100 }
+    ],
+    evening: [
+      { text: 'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ.', count: 1 },
+      { text: 'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ.', count: 3 },
+      { text: 'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ.', count: 3 },
+      { text: 'اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ.', count: 1 },
+      { text: 'حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ.', count: 7 },
+      { text: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ.', count: 100 }
+    ],
+    afterPrayer: [
+      { text: 'أَسْتَغْفِرُ اللَّهَ.', count: 3 },
+      { text: 'اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ.', count: 1 },
+      { text: 'سُبْحَانَ اللَّهِ.', count: 33 },
+      { text: 'الْحَمْدُ لِلَّهِ.', count: 33 },
+      { text: 'اللَّهُ أَكْبَرُ.', count: 33 },
+      { text: 'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ.', count: 1 }
+    ],
+    ramadan: [
+      { text: 'اللَّهُمَّ بَلِّغْنَا رَمَضَانَ وَأَعِنَّا فِيهِ عَلَى الصِّيَامِ وَالْقِيَامِ وَتِلَاوَةِ الْقُرْآنِ.', count: 3 },
+      { text: 'اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي.', count: 3 },
+      { text: 'ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ (عند الإفطار).', count: 1 },
+      { text: 'رَبَّنَا تَقَبَّلْ مِنَّا إِنَّكَ أَنْتَ السَّمِيعُ الْعَلِيمُ.', count: 3 }
+    ]
+  };
+
+  let currentCat = 'morning';
+  let adhkarCounts = {};
+
+  function showAdhkar(cat, btn) {
+    currentCat = cat;
+    if (btn) {
+      btn.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    if (!adhkarCounts[cat]) adhkarCounts[cat] = adhkarDB[cat].map(x => x.count);
+    renderAdhkar();
+  }
+
+  function tapDhikr(idx) {
+    if (adhkarCounts[currentCat][idx] > 0) {
+      adhkarCounts[currentCat][idx]--;
+      renderAdhkar();
+    }
+  }
+
+  function resetAdhkar() {
+    adhkarCounts[currentCat] = adhkarDB[currentCat].map(x => x.count);
+    renderAdhkar();
+  }
+
+  function renderAdhkar() {
+    const items = adhkarDB[currentCat];
+    const counts = adhkarCounts[currentCat];
+    document.getElementById('adhkarList').innerHTML = items.map((item, i) => `
+      <div class="dhikr-card ${counts[i] === 0 ? 'done' : ''}" onclick="tapDhikr(${i})">
+        <div class="dhikr-text">${item.text}</div>
+        <div class="dhikr-footer">
+          <span>${counts[i] === 0 ? 'تم بحمد الله ✓' : 'اضغط للعدّ'}</span>
+          <span class="count-badge">${counts[i]}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ===== 3. القرآن الكريم =====
+  let surahsData = [];
+  let quranFontSize = parseInt(store.get('quran_font', '22'), 10);
+
+  async function loadSurahs() {
+    const box = document.getElementById('surahsContainer');
+    try {
+      const res = await fetch('https://api.alquran.cloud/v1/surah');
+      const json = await res.json();
+      surahsData = json.data;
+      renderSurahs(surahsData);
+      checkLastRead();
+    } catch {
+      box.innerHTML = '<p style="text-align:center; color:#ef4444;">تعذر تحميل السور، تأكد من الإنترنت.</p>';
+    }
+  }
+
+  function renderSurahs(list) {
+    document.getElementById('surahsContainer').innerHTML = list.map(s => `
+      <div class="surah-item" onclick="openSurah(${s.number}, '${s.name}')">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div class="surah-num">${s.number}</div>
+          <div>
+            <div style="font-weight:bold;">${s.name}</div>
+            <div style="font-size:12px; color:var(--muted);">${s.revelationType === 'Meccan' ? 'مكية' : 'مدنية'} • ${s.numberOfAyahs} آية</div>
+          </div>
+        </div>
+        <span style="color:var(--gold);">اقرأ ←</span>
+      </div>
+    `).join('');
+  }
+
+  function filterSurahs() {
+    const q = document.getElementById('surahSearch').value.trim();
+    const clean = str => str.replace(/[\u064B-\u065F\u0670]/g, '');
+    renderSurahs(surahsData.filter(s => clean(s.name).includes(clean(q))));
+  }
+
+  async function openSurah(num, name) {
+    document.getElementById('quranListView').classList.add('hidden');
+    document.getElementById('quranReaderView').classList.remove('hidden');
+    document.getElementById('readerTitle').textContent = name;
+    document.getElementById('bismillah').classList.toggle('hidden', num === 1 || num === 9);
+    const cont = document.getElementById('ayahsContainer');
+    cont.style.fontSize = quranFontSize + 'px';
+    cont.innerHTML = 'جاري تحميل الآيات...';
+
+    store.set('last_surah_num', num);
+    store.set('last_surah_name', name);
+
+    try {
+      const res = await fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani`);
+      const json = await res.json();
+      cont.innerHTML = json.data.ayahs.map((a, idx) => {
+        let txt = a.text;
+        if (idx === 0 && num !== 1 && txt.startsWith('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ')) {
+          txt = txt.replace('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', '').trim();
+        }
+        return `${txt} <span class="ayah-num">﴿${a.numberInSurah}﴾</span>`;
+      }).join(' ');
+    } catch {
+      cont.innerHTML = 'تعذر تحميل الآيات، تأكد من اتصال الإنترنت.';
+    }
+  }
+
+  function closeSurah() {
+    document.getElementById('quranReaderView').classList.add('hidden');
+    document.getElementById('quranListView').classList.remove('hidden');
+    checkLastRead();
+  }
+
+  function changeFont(delta) {
+    quranFontSize = Math.min(36, Math.max(16, quranFontSize + delta));
+    store.set('quran_font', quranFontSize);
+    document.getElementById('ayahsContainer').style.fontSize = quranFontSize + 'px';
+  }
+
+  function checkLastRead() {
+    const num = store.get('last_surah_num', '');
+    const name = store.get('last_surah_name', '');
+    if (num && name) {
+      document.getElementById('lastReadBox').classList.remove('hidden');
+      document.getElementById('lastReadName').textContent = name;
+    }
+  }
+
+  function openLastSurah() {
+    openSurah(parseInt(store.get('last_surah_num', '1'), 10), store.get('last_surah_name', 'سورة الفاتحة'));
+  }
+
+  // ===== 4. قسم رمضان والختمة =====
+  function updateRamadanCountdown() {
+    const target = new Date('2027-02-08T00:00:00+03:00');
+    const now = new Date();
+    const diffDays = Math.ceil((target - now) / (1000 * 60 * 60 * 24));
+    const el = document.getElementById('ramadanDays');
+    if (diffDays > 0) {
+      el.textContent = `${diffDays} يوماً`;
+    } else if (diffDays >= -29) {
+      el.textContent = `رمضان مبارك! اليوم ${Math.abs(diffDays) + 1}`;
+    } else {
+      el.textContent = 'كل عام وأنتم بخير';
+    }
+  }
+
+  function getKhatmah() {
+    try { return JSON.parse(store.get('moeen_khatmah', '[]')); } catch { return []; }
+  }
+
+  function toggleJuz(j) {
+    let done = getKhatmah();
+    if (done.includes(j)) done = done.filter(x => x !== j);
+    else done.push(j);
+    store.set('moeen_khatmah', JSON.stringify(done));
+    renderKhatmah();
+  }
+
+  function resetKhatmah() {
+    if (confirm('تصفير جدول الختمة والبدء من جديد؟')) {
+      store.set('moeen_khatmah', '[]');
+      renderKhatmah();
+    }
+  }
+
+  function renderKhatmah() {
+    const done = getKhatmah();
+    const pct = Math.round((done.length / 30) * 100);
+    document.getElementById('khatmahFill').style.width = pct + '%';
+    document.getElementById('khatmahText').textContent = `أتممت ${done.length} من 30 جزءاً (${pct}%)`;
+    let html = '';
+    for (let i = 1; i <= 30; i++) {
+      html += `<div class="juz-box ${done.includes(i) ? 'done' : ''}" onclick="toggleJuz(${i})">جزء ${i}</div>`;
+    }
+    document.getElementById('juzGrid').innerHTML = html;
+  }
+
+  // ===== 5. المسبحة =====
+  let tasbihCount = 0;
+  let tasbihTarget = 33;
+  let totalTasbih = parseInt(store.get('total_tasbih', '0'), 10);
+  document.getElementById('totalTasbih').textContent = totalTasbih;
+
+  function setTarget(t, btn) {
+    tasbihTarget = t;
+    btn.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tasbihTargetText').textContent = t === 0 ? 'مفتوح' : `من ${t}`;
+  }
+
+  function hitTasbih() {
+    tasbihCount++;
+    totalTasbih++;
+    store.set('total_tasbih', totalTasbih);
+    document.getElementById('tasbihCount').textContent = tasbihCount;
+    document.getElementById('totalTasbih').textContent = totalTasbih;
+    if (navigator.vibrate) navigator.vibrate(25);
+    if (tasbihTarget > 0 && tasbihCount >= tasbihTarget) {
+      setTimeout(() => { tasbihCount = 0; document.getElementById('tasbihCount').textContent = 0; }, 250);
+    }
+  }
+
+  function resetTasbihOnly() {
+    tasbihCount = 0;
+    document.getElementById('tasbihCount').textContent = 0;
+  }
+
+  // تشغيل التطبيق
+  initCity();
+  showAdhkar('morning');
+  updateRamadanCountdown();
+  renderKhatmah();
+</script>
+</body>
+</html>
