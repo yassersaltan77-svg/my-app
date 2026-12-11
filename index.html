@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>تطبيقي الخاص</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #162032;
+      --primary: #38bdf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      margin: 0;
+      padding: 20px 16px 40px;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .container { max-width: 480px; margin: 0 auto; }
+
+    .card {
+      background: var(--card);
+      padding: 20px;
+      border-radius: 18px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.35);
+      margin-bottom: 16px;
+    }
+
+    h1, h2 { margin-top: 0; text-align: center; }
+
+    input, textarea {
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      background: #0b1120;
+      color: var(--text);
+      font-size: 16px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    input:focus, textarea:focus { border-color: var(--primary); }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      border: none;
+      background: var(--primary);
+      color: #0b1120;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .top-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .btn-sec {
+      background: #1e293b;
+      color: var(--text);
+      font-size: 13px;
+      padding: 10px;
+      border: 1px solid #334155;
+    }
+
+    .note-item {
+      background: #0b1120;
+      padding: 14px;
+      border-radius: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-right: 4px solid var(--primary);
+    }
+
+    .note-item.done { border-right-color: var(--success); opacity: 0.7; }
+    .note-item.done .note-text-main { text-decoration: line-through; color: var(--muted); }
+
+    .note-content { flex: 1; word-break: break-word; line-height: 1.5; }
+    .note-date { font-size: 11px; color: var(--muted); display: block; margin-top: 4px; }
+
+    .actions { display: flex; gap: 6px; }
+    .mini-btn {
+      width: auto;
+      padding: 8px 10px;
+      font-size: 13px;
+      border-radius: 10px;
+      color: white;
+    }
+    .done-btn { background: var(--success); }
+    .del-btn { background: var(--danger); }
+
+    .hidden { display: none; }
+    .error { color: var(--danger); text-align: center; font-size: 14px; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div id="lockScreen" class="card">
+    <h2>🔒 تطبيقي الخاص</h2>
+    <p style="text-align:center; color:var(--muted); font-size:14px;">
+      أدخل الرقم السري (الافتراضي: 1234)
+    </p>
+    <input type="password" id="pinInput" inputmode="numeric" placeholder="الرقم السري" onkeydown="if(event.key==='Enter') unlockApp()">
+    <div id="errorMsg" class="error hidden">الرقم السري غير صحيح!</div>
+    <button onclick="unlockApp()">دخول</button>
+  </div>
+
+  <div id="appScreen" class="hidden">
+    <div class="top-bar">
+      <button class="btn-sec" onclick="changePin()">🔑 تغيير الرمز</button>
+      <button class="btn-sec" onclick="lockApp()">🔒 قفل التطبيق</button>
+      <button class="btn-sec" onclick="exportData()">📤 نسخ احتياطي</button>
+      <button class="btn-sec" onclick="importData()">📥 استرجاع نسخة</button>
+    </div>
+
+    <div class="card">
+      <h1 style="font-size:22px;">📝 مهامي وملاحظاتي</h1>
+      <textarea id="noteInput" rows="3" placeholder="اكتب ملاحظتك أو مهمتك هنا..."></textarea>
+      <button onclick="addNote()">حفظ</button>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:18px; text-align:right;">المحفوظات (<span id="count">0</span>)</h2>
+      <div id="notesList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function normalizeDigits(str) {
+    if (!str) return '';
+    const ar = '٠١٢٣٤٥٦٧٨٩';
+    const fa = '۰۱۲۳۴۵۶۷۸۹';
+    return String(str).trim().replace(/[٠-٩]/g, d => ar.indexOf(d)).replace(/[۰-۹]/g, d => fa.indexOf(d));
+  }
+
+  const store = {
+    get(key, def) {
+      try { return localStorage.getItem(key) || def; } catch { return def; }
+    },
+    set(key, val) {
+      try { localStorage.setItem(key, val); } catch {}
+    }
+  };
+
+  let memoryNotes = [];
+
+  function getPin() {
+    return normalizeDigits(store.get('my_app_pin', '1234'));
+  }
+
+  function unlockApp() {
+    const inputEl = document.getElementById('pinInput');
+    const entered = normalizeDigits(inputEl.value);
+    const err = document.getElementById('errorMsg');
+
+    if (entered === getPin()) {
+      err.classList.add('hidden');
+      inputEl.value = '';
+      inputEl.blur();
+      document.getElementById('lockScreen').classList.add('hidden');
+      document.getElementById('appScreen').classList.remove('hidden');
+      renderNotes();
+    } else {
+      err.classList.remove('hidden');
+    }
+  }
+
+  function lockApp() {
+    document.getElementById('appScreen').classList.add('hidden');
+    document.getElementById('lockScreen').classList.remove('hidden');
+  }
+
+  function changePin() {
+    const raw = prompt('أدخل الرقم السري الجديد (4 أرقام على الأقل):');
+    if (raw === null) return;
+    const clean = normalizeDigits(raw);
+    if (clean.length >= 4) {
+      store.set('my_app_pin', clean);
+      alert('تم تغيير الرقم السري بنجاح!');
+    } else {
+      alert('الرمز قصير جداً، اكتب 4 أرقام أو أكثر.');
+    }
+  }
+
+  function getNotes() {
+    try {
+      const saved = localStorage.getItem('my_app_notes');
+      return saved ? JSON.parse(saved) : memoryNotes;
+    } catch { return memoryNotes; }
+  }
+
+  function saveNotes(notes) {
+    memoryNotes = notes;
+    try { localStorage.setItem('my_app_notes', JSON.stringify(notes)); } catch {}
+  }
+
+  function addNote() {
+    const input = document.getElementById('noteInput');
+    const text = input.value.trim();
+    if (!text) return;
+
+    const notes = getNotes();
+    notes.unshift({
+      text: text,
+      date: new Date().toLocaleString('ar-SA'),
+      done: false
+    });
+    saveNotes(notes);
+    input.value = '';
+    input.blur();
+    renderNotes();
+  }
+
+  function toggleDone(index) {
+    const notes = getNotes();
+    notes[index].done = !notes[index].done;
+    saveNotes(notes);
+    renderNotes();
+  }
+
+  function deleteNote(index) {
+    const notes = getNotes();
+    notes.splice(index, 1);
+    saveNotes(notes);
+    renderNotes();
+  }
+
+  function exportData() {
+    const data = JSON.stringify(getNotes());
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(data).then(() => {
+        alert('تم نسخ بياناتك الاحتياطية للحافظة! احفظها في الملاحظات أو أي مكان آمن.');
+      }).catch(() => prompt('انسخ هذا النص واحفظه:', data));
+    } else {
+      prompt('انسخ هذا النص واحفظه:', data);
+    }
+  }
+
+  function importData() {
+    const raw = prompt('الصق نص النسخة الاحتياطية هنا:');
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        saveNotes(parsed);
+        renderNotes();
+        alert('تم استرجاع بياناتك بنجاح!');
+      } else {
+        alert('النص غير صحيح.');
+      }
+    } catch {
+      alert('تأكد من نسخ النص كاملاً بشكل صحيح.');
+    }
+  }
+
+  function renderNotes() {
+    const list = document.getElementById('notesList');
+    const notes = getNotes();
+    document.getElementById('count').textContent = notes.length;
+
+    if (notes.length === 0) {
+      list.innerHTML = '<p style="text-align:center; color:#64748b;">لا توجد ملاحظات بعد.</p>';
+      return;
+    }
+
+    list.innerHTML = notes.map((n, i) => `
+      <div class="note-item ${n.done ? 'done' : ''}">
+        <div class="note-content">
+          <span class="note-text-main">${n.text.replace(/</g, '&lt;')}</span>
+          <span class="note-date">${n.date}</span>
+        </div>
+        <div class="actions">
+          <button class="mini-btn done-btn" onclick="toggleDone(${i})">${n.done ? '↩' : '✓'}</button>
+          <button class="mini-btn del-btn" onclick="deleteNote(${i})">حذف</button>
+        </div>
+      </div>
+    `).join('');
+  }
+</script>
+</body>
+</html>
