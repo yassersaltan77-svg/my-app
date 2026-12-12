@@ -178,6 +178,28 @@
     body.memorizing .bottom-nav,
     body.memorizing .quran-controls,
     body.memorizing #followStatus { display: none; }
+    .memorization-status {
+      display: inline-block;
+      font-size: 12px;
+      padding: 5px 9px;
+      border-radius: 20px;
+      background: var(--bg);
+      color: var(--muted);
+    }
+    .memorization-status.saved { background: #34d39922; color: var(--primary); }
+    .memorization-status.learning { background: #d4af3722; color: var(--gold); }
+    .memorization-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px;
+      margin-bottom: 8px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .memorization-item .surah-name { font-weight: 700; }
     .hidden-ayah {
       display: inline-block;
       min-width: 52px;
@@ -189,7 +211,7 @@
 
     .juz-grid {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       gap: 8px;
       margin-top: 12px;
     }
@@ -404,7 +426,6 @@
           <option value="ar.yasseraldossari">ياسر الدوسري</option>
           <option value="ar.saoodshuraym">سعود الشريم</option>
           <option value="ar.abdurrahmaansudais">عبد الرحمن السديس</option>
-          <option value="mp3quran-22">يوسف الصقير</option>
         </select>
         <button id="quranPlayBtn" class="btn btn-gold" onclick="toggleSurahPlayback()">▶ تشغيل</button>
         <button id="followBtn" class="btn" onclick="toggleFollowListening()">🎙️ متابعة</button>
@@ -436,6 +457,33 @@
       <div style="font-size:13px; color:var(--muted);" id="khatmahText">أتممت 0 من 30 جزءاً</div>
       <div class="juz-grid" id="juzGrid"></div>
     </div>
+  </section>
+
+  <!-- 6. قسم التحفيظ والمراجعة -->
+  <section id="sec-hifz" class="hidden">
+    <div class="card hero-prayer">
+      <div class="next-name">خطة اليوم الذكية</div>
+      <div id="hifzSmartPlan" style="font-size:14px; line-height:1.9; margin-top:8px;">جاري إعداد خطتك...</div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="color:var(--gold);">تقدم التحفيظ</strong>
+        <span id="hifzProgressText" style="font-size:12px; color:var(--muted);">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="hifzProgressFill"></div></div>
+      <div id="hifzProgressDetails" style="font-size:13px; color:var(--muted); margin-top:6px;">
+        0 سورة و0 آية محفوظة
+      </div>
+    </div>
+
+    <div class="tabs-inline">
+      <div class="pill active" onclick="setHifzFilter('all', this)">الكل</div>
+      <div class="pill" onclick="setHifzFilter('saved', this)">المحفوظة</div>
+      <div class="pill" onclick="setHifzFilter('learning', this)">جاري الحفظ</div>
+    </div>
+    <input type="text" id="hifzSearch" placeholder="🔍 ابحث باسم السورة..." oninput="renderHifzSurahs()">
+    <div id="hifzSurahsContainer">جاري تحميل السور...</div>
   </section>
 
   <!-- 5. قسم المسبحة -->
@@ -487,6 +535,9 @@
   <button class="nav-btn" onclick="switchTab('tasbih', this)">
     <span class="nav-icon">✨</span><span>المسبحة</span>
   </button>
+  <button class="nav-btn" onclick="switchTab('hifz', this)">
+    <span class="nav-icon">🎯</span><span>التحفيظ</span>
+  </button>
 </nav>
 
 <script>
@@ -496,12 +547,13 @@
   };
 
   function switchTab(tab, btn) {
-    ['prayer', 'adhkar', 'quran', 'ramadan', 'tasbih'].forEach(t => {
+    ['prayer', 'adhkar', 'quran', 'ramadan', 'tasbih', 'hifz'].forEach(t => {
       document.getElementById('sec-' + t).classList.toggle('hidden', t !== tab);
     });
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     if (tab === 'quran' && surahsData.length === 0) loadSurahs();
+    if (tab === 'hifz') initHifz();
   }
 
   // ===== 1. مواقيت الصلاة + GPS =====
@@ -961,20 +1013,7 @@
       let audioJson = null;
       const reciterSource = quranReciterSources[reciter];
 
-      if (reciter === 'mp3quran-22') {
-        try {
-          const catalogRes = await fetch('https://www.mp3quran.net/api/v3/reciters?language=ar&reciter=22');
-          const catalog = await catalogRes.json();
-          const reciterData = catalog.reciters?.find(r => Number(r.id) === 22);
-          const moshaf = reciterData?.moshaf?.[0];
-          const correctName = `${reciterData?.name || ''} ${reciterData?.englishName || ''}`;
-          if (moshaf?.server &&
-              /يوسف|Yousef|Soqair|Sogair|Souqair/i.test(correctName)) {
-            quranSurahAudioUrl =
-              `${moshaf.server.replace(/\/$/, '')}/${String(num).padStart(3, '0')}.mp3`;
-          }
-        } catch {}
-      } else if (reciterSource) {
+      if (reciterSource) {
         quranSurahAudioUrl = `${reciterSource.server}/${String(num).padStart(3, '0')}.mp3`;
       } else {
         const audioRes = await fetch(`https://api.alquran.cloud/v1/surah/${num}/${reciter}`);
@@ -1195,9 +1234,8 @@
     const score = matchedWords / ayahWords.length;
     if (score >= 0.58) {
       followHeardText = '';
-      spokenAyahText = '';
       const spokenBox = document.getElementById('spokenAyahText');
-      spokenBox.textContent = '';
+      spokenBox.textContent = heard;
       spokenBox.classList.remove('wrong');
       if (idx + 1 < quranAyahs.length) {
         setActiveAyah(idx + 1);
@@ -1208,12 +1246,6 @@
         toggleFollowListening();
         openNextSurah();
       }
-    } else if (spoken.length >= 3) {
-      wrongAyahIndex = idx;
-      const spokenBox = document.getElementById('spokenAyahText');
-      spokenBox.classList.add('wrong');
-      playMistakeTone();
-      renderQuranAyahs();
     }
   }
 
@@ -1251,6 +1283,165 @@
 
   function openLastSurah() {
     openSurah(parseInt(store.get('last_surah_num', '1'), 10), store.get('last_surah_name', 'سورة الفاتحة'));
+  }
+
+  // ===== 6. التحفيظ والمراجعة =====
+  let hifzFilter = 'all';
+
+  function getHifzData() {
+    try {
+      return JSON.parse(store.get('moeen_hifz', '{}')) || {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveHifzData(data) {
+    store.set('moeen_hifz', JSON.stringify(data));
+  }
+
+  function getHifzSurah(number) {
+    const data = getHifzData();
+    return data[number] || { state: 'unsaved', lastReview: null };
+  }
+
+  function setHifzState(number, state) {
+    const data = getHifzData();
+    data[number] = {
+      state,
+      lastReview: state === 'saved' ? (data[number]?.lastReview || null) : null
+    };
+    saveHifzData(data);
+    renderHifz();
+  }
+
+  function cycleHifzState(number) {
+    const current = getHifzSurah(number).state;
+    const next = current === 'unsaved'
+      ? 'learning'
+      : current === 'learning'
+        ? 'saved'
+        : 'unsaved';
+    setHifzState(number, next);
+  }
+
+  function markHifzReviewed(number) {
+    const data = getHifzData();
+    data[number] = { state: 'saved', lastReview: new Date().toISOString() };
+    saveHifzData(data);
+    renderHifz();
+  }
+
+  function setHifzFilter(filter, btn) {
+    hifzFilter = filter;
+    btn.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    renderHifzSurahs();
+  }
+
+  async function initHifz() {
+    if (surahsData.length === 0) {
+      try {
+        const res = await fetch('https://api.alquran.cloud/v1/surah');
+        const json = await res.json();
+        surahsData = json.data;
+      } catch {}
+    }
+    renderHifz();
+  }
+
+  function hifzStatusLabel(state) {
+    if (state === 'saved') return 'محفوظة';
+    if (state === 'learning') return 'جاري الحفظ';
+    return 'غير محفوظة';
+  }
+
+  function renderHifz() {
+    if (surahsData.length === 0) {
+      document.getElementById('hifzSmartPlan').textContent = 'جاري تحميل السور...';
+      return;
+    }
+
+    const data = getHifzData();
+    const savedNumbers = surahsData
+      .filter(s => data[s.number]?.state === 'saved')
+      .map(s => s.number);
+    const savedAyahs = surahsData
+      .filter(s => savedNumbers.includes(s.number))
+      .reduce((sum, s) => sum + s.numberOfAyahs, 0);
+    const totalAyahs = surahsData.reduce((sum, s) => sum + s.numberOfAyahs, 0);
+    const percent = Math.round((savedAyahs / totalAyahs) * 100);
+    document.getElementById('hifzProgressFill').style.width = `${percent}%`;
+    document.getElementById('hifzProgressText').textContent = `${percent}%`;
+    document.getElementById('hifzProgressDetails').textContent =
+      `${savedNumbers.length} سورة و${savedAyahs} آية محفوظة من ${surahsData.length} سورة و6236 آية`;
+
+    const newOrder = [
+      ...Array.from({ length: 37 }, (_, i) => 114 - i),
+      2
+    ];
+    const newSurahNumber = newOrder.find(number =>
+      data[number]?.state !== 'saved'
+    ) || 114;
+    const newSurah = surahsData.find(s => s.number === newSurahNumber);
+
+    const reviewSurahs = surahsData
+      .filter(s => data[s.number]?.state === 'saved')
+      .sort((a, b) => {
+        const aTime = data[a.number]?.lastReview ? new Date(data[a.number].lastReview).getTime() : 0;
+        const bTime = data[b.number]?.lastReview ? new Date(data[b.number].lastReview).getTime() : 0;
+        return aTime - bTime;
+      })
+      .slice(0, 3);
+
+    let plan = `<div>📖 مقترح الحفظ الجديد: <strong style="color:#fef3c7">${newSurah?.name || `سورة ${newSurahNumber}`}</strong></div>`;
+    plan += '<div style="margin-top:7px;">🔁 مقترح المراجعة:</div>';
+    if (reviewSurahs.length === 0) {
+      plan += '<div style="color:var(--muted);">لا توجد سور محفوظة للمراجعة بعد</div>';
+    } else {
+      plan += reviewSurahs.map(s =>
+        `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:5px;">
+          <span>${s.name}</span>
+          <button class="btn" style="padding:6px 8px; font-size:12px;" onclick="markHifzReviewed(${s.number})">تمت المراجعة اليوم ✓</button>
+        </div>`
+      ).join('');
+    }
+    document.getElementById('hifzSmartPlan').innerHTML = plan;
+    renderHifzSurahs();
+  }
+
+  function renderHifzSurahs() {
+    if (surahsData.length === 0) return;
+    const data = getHifzData();
+    const query = (document.getElementById('hifzSearch')?.value || '').trim();
+    const clean = text => text.replace(/[\u064B-\u065F\u0670]/g, '');
+    const list = surahsData.filter(s => {
+      const state = data[s.number]?.state || 'unsaved';
+      const matchesFilter = hifzFilter === 'all' ||
+        (hifzFilter === 'saved' && state === 'saved') ||
+        (hifzFilter === 'learning' && state === 'learning');
+      return matchesFilter && clean(s.name).includes(clean(query));
+    });
+
+    document.getElementById('hifzSurahsContainer').innerHTML = list.length
+      ? list.map(s => {
+          const item = getHifzSurah(s.number);
+          const statusClass = item.state === 'saved'
+            ? 'saved'
+            : item.state === 'learning'
+              ? 'learning'
+              : '';
+          return `<div class="memorization-item">
+            <div>
+              <div class="surah-name">${s.number}. ${s.name}</div>
+              <div style="font-size:12px; color:var(--muted);">${s.numberOfAyahs} آية</div>
+            </div>
+            <button class="memorization-status ${statusClass}" onclick="cycleHifzState(${s.number})">
+              ${hifzStatusLabel(item.state)}
+            </button>
+          </div>`;
+        }).join('')
+      : '<p style="text-align:center; color:var(--muted);">لا توجد سور مطابقة</p>';
   }
 
   // ===== 4. قسم رمضان والختمة =====
@@ -1356,6 +1547,7 @@
   showAdhkar('morning');
   updateRamadanCountdown();
   renderKhatmah();
+  initHifz();
 </script>
 </body>
 </html>
