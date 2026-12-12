@@ -153,6 +153,14 @@
       box-shadow: inset 3px 0 var(--gold);
     }
     .follow-listening { color: var(--gold); font-size: 12px; margin: 4px 0 8px; min-height: 18px; }
+    .hidden-ayah {
+      display: inline-block;
+      min-width: 52px;
+      min-height: 22px;
+      border-bottom: 1px dashed var(--muted);
+      margin: 2px;
+      color: transparent;
+    }
 
     .juz-grid {
       display: grid;
@@ -375,6 +383,7 @@
         </select>
         <button id="quranPlayBtn" class="btn btn-gold" onclick="toggleSurahPlayback()">▶ تشغيل</button>
         <button id="followBtn" class="btn" onclick="toggleFollowListening()">🎙️ متابعة</button>
+        <button id="hideAyatBtn" class="btn" onclick="toggleHideAyat()">👁 إخفاء الآيات</button>
       </div>
       <div id="followStatus" class="follow-listening"></div>
       <div class="card">
@@ -814,6 +823,51 @@
   let followRecognition = null;
   let followListening = false;
   let quranSurahAudioUrl = '';
+  let hideQuranAyat = false;
+  let followHeardText = '';
+
+  const quranReciterSources = {
+    'ar.alafasy': {
+      server: 'https://server8.mp3quran.net/afs',
+      ayahFolder: 'Alafasy_128kbps'
+    },
+    'ar.abdulbasitmurattal': {
+      server: 'https://server7.mp3quran.net/basit',
+      ayahFolder: 'Abdul_Basit_Murattal_192kbps'
+    },
+    'ar.husary': {
+      server: 'https://server13.mp3quran.net/husr',
+      ayahFolder: 'Husary_128kbps'
+    },
+    'ar.minshawi': {
+      server: 'https://server10.mp3quran.net/minsh',
+      ayahFolder: 'Minshawy_Murattal_128kbps'
+    },
+    'ar.mahermuaiqly': {
+      server: 'https://server12.mp3quran.net/maher',
+      ayahFolder: 'MaherAlMuaiqly128kbps'
+    },
+    'ar.muhammadalluhaidan': {
+      server: 'https://server8.mp3quran.net/lhdan',
+      ayahFolder: 'Muhammad_Al-Luhaidan_128kbps'
+    },
+    'ar.ahmedalnufais': {
+      server: 'https://server14.mp3quran.net/nefees',
+      ayahFolder: ''
+    },
+    'ar.yasseraldossari': {
+      server: 'https://server11.mp3quran.net/yasser',
+      ayahFolder: 'Yasser_Ad-Dussary_128kbps'
+    },
+    'ar.saoodshuraym': {
+      server: 'https://server7.mp3quran.net/shur',
+      ayahFolder: 'Sa_ood_ash-Shuraym_128kbps'
+    },
+    'ar.abdurrahmaansudais': {
+      server: 'https://server11.mp3quran.net/sudais',
+      ayahFolder: 'Abdurrahmaan_As-Sudais_192kbps'
+    }
+  };
 
   async function loadSurahs() {
     const box = document.getElementById('surahsContainer');
@@ -874,6 +928,7 @@
       const textRes = await fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani`);
       const textJson = await textRes.json();
       let audioJson = null;
+      const reciterSource = quranReciterSources[reciter];
 
       if (reciter === 'mp3quran-22') {
         try {
@@ -886,6 +941,17 @@
               `${moshaf.server.replace(/\/$/, '')}/${String(num).padStart(3, '0')}.mp3`;
           }
         } catch {}
+      } else if (reciterSource) {
+        quranSurahAudioUrl = `${reciterSource.server}/${String(num).padStart(3, '0')}.mp3`;
+        if (reciterSource.ayahFolder) {
+          quranSurahAudioUrl = '';
+          const ayahFolder = reciterSource.ayahFolder;
+          const ayahAudioPrefix = `https://everyayah.com/data/${ayahFolder}/`;
+          const ayahAudio = textJson.data.ayahs.map(a =>
+            `${ayahAudioPrefix}${String(num).padStart(3, '0')}${String(a.numberInSurah).padStart(3, '0')}.mp3`
+          );
+          audioJson = { data: { ayahs: ayahAudio.map(audio => ({ audio })) } };
+        }
       } else {
         const audioRes = await fetch(`https://api.alquran.cloud/v1/surah/${num}/${reciter}`);
         audioJson = await audioRes.json();
@@ -911,8 +977,18 @@
   function renderQuranAyahs() {
     const cont = document.getElementById('ayahsContainer');
     cont.innerHTML = quranAyahs.map((a, idx) =>
-      `<span id="ayah-${idx}" class="ayah-text" onclick="playAyah(${idx})">${a.text} <span class="ayah-num">﴿${a.numberInSurah}﴾</span></span>`
+      hideQuranAyat
+        ? `<span id="ayah-${idx}" class="ayah-text" onclick="playAyah(${idx})"><span class="hidden-ayah">مخفي</span> <span class="ayah-num">﴿${a.numberInSurah}﴾</span></span>`
+        : `<span id="ayah-${idx}" class="ayah-text" onclick="playAyah(${idx})">${a.text} <span class="ayah-num">﴿${a.numberInSurah}﴾</span></span>`
     ).join(' ');
+  }
+
+  function toggleHideAyat() {
+    hideQuranAyat = !hideQuranAyat;
+    document.getElementById('hideAyatBtn').textContent =
+      hideQuranAyat ? '👁 إظهار الآيات' : '👁 إخفاء الآيات';
+    renderQuranAyahs();
+    if (activeAyahIndex >= 0) setActiveAyah(activeAyahIndex);
   }
 
   function changeReciter() {
@@ -989,15 +1065,21 @@
     followRecognition.continuous = true;
     followRecognition.interimResults = true;
     followListening = true;
+    followHeardText = '';
+    if (quranAyahs.length) setActiveAyah(0);
     document.getElementById('followBtn').textContent = '⏹ إيقاف';
 
     followRecognition.onresult = event => {
       let heard = '';
       for (let i = event.resultIndex; i < event.results.length; i++) {
-        heard += event.results[i][0].transcript;
+        heard += event.results[i][0].transcript + ' ';
+        if (event.results[i].isFinal) {
+          followHeardText += event.results[i][0].transcript + ' ';
+        }
       }
-      document.getElementById('followStatus').textContent = heard ? `سمعت: ${heard}` : '';
-      followBestAyah(heard);
+      const combined = (followHeardText + heard).trim();
+      document.getElementById('followStatus').textContent = combined ? `سمعت: ${combined}` : '';
+      followBestAyah(combined);
     };
     followRecognition.onerror = () => {
       document.getElementById('followStatus').textContent =
@@ -1013,23 +1095,37 @@
 
   function followBestAyah(heard) {
     if (!heard || !quranAyahs.length) return;
-    const clean = text => text.replace(/[^\u0600-\u06FF\u0660-\u0669\s]/g, '')
+    const clean = text => text
+      .replace(/[\u064B-\u065F\u0670]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/[^\u0600-\u06FF\u0660-\u0669\s]/g, '')
       .replace(/\s+/g, ' ').trim();
     const spoken = clean(heard);
-    let bestIndex = -1;
-    let bestScore = 0;
-    const from = Math.max(0, activeAyahIndex);
-    for (let i = from; i < Math.min(quranAyahs.length, from + 12); i++) {
-      const words = clean(quranAyahs[i].text).split(' ');
-      let matched = 0;
-      words.forEach(word => { if (spoken.includes(word)) matched++; });
-      const score = words.length ? matched / words.length : 0;
-      if (score > bestScore) {
-        bestScore = score;
-        bestIndex = i;
+    if (!spoken) return;
+
+    const idx = Math.max(0, activeAyahIndex);
+    const ayahWords = clean(quranAyahs[idx].text).split(' ').filter(Boolean);
+    if (!ayahWords.length) return;
+
+    let matchedWords = 0;
+    ayahWords.forEach(word => {
+      if (word.length >= 2 && spoken.includes(word)) matchedWords++;
+    });
+
+    const score = matchedWords / ayahWords.length;
+    if (score >= 0.58) {
+      followHeardText = '';
+      if (idx + 1 < quranAyahs.length) {
+        setActiveAyah(idx + 1);
+        document.getElementById('followStatus').textContent =
+          `تابع الآية ${quranAyahs[idx + 1].numberInSurah}`;
+      } else {
+        document.getElementById('followStatus').textContent = 'أتممت السورة';
+        toggleFollowListening();
       }
     }
-    if (bestIndex >= 0 && bestScore >= 0.15) setActiveAyah(bestIndex);
   }
 
   function closeSurah() {
