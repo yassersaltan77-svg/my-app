@@ -365,6 +365,13 @@
           <option value="ar.abdulbasitmurattal">عبد الباسط عبد الصمد (مرتل)</option>
           <option value="ar.husary">محمود خليل الحصري</option>
           <option value="ar.minshawi">محمد صديق المنشاوي</option>
+          <option value="ar.mahermuaiqly">ماهر المعيقلي</option>
+          <option value="ar.muhammadalluhaidan">محمد اللحيدان</option>
+          <option value="ar.ahmedalnufais">أحمد النفيس</option>
+          <option value="ar.yasseraldossari">ياسر الدوسري</option>
+          <option value="ar.saoodshuraym">سعود الشريم</option>
+          <option value="ar.abdurrahmaansudais">عبد الرحمن السديس</option>
+          <option value="mp3quran-22">يوسف الصقير</option>
         </select>
         <button id="quranPlayBtn" class="btn btn-gold" onclick="toggleSurahPlayback()">▶ تشغيل</button>
         <button id="followBtn" class="btn" onclick="toggleFollowListening()">🎙️ متابعة</button>
@@ -806,6 +813,7 @@
   let quranPlaybackActive = false;
   let followRecognition = null;
   let followListening = false;
+  let quranSurahAudioUrl = '';
 
   async function loadSurahs() {
     const box = document.getElementById('surahsContainer');
@@ -862,12 +870,27 @@
         [...document.getElementById('reciterSelect').options].some(o => o.value === reciter)
           ? reciter : 'ar.alafasy';
 
-      const [textRes, audioRes] = await Promise.all([
-        fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani`),
-        fetch(`https://api.alquran.cloud/v1/surah/${num}/${reciter}`)
-      ]);
+      quranSurahAudioUrl = '';
+      const textRes = await fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani`);
       const textJson = await textRes.json();
-      const audioJson = await audioRes.json();
+      let audioJson = null;
+
+      if (reciter === 'mp3quran-22') {
+        try {
+          const catalogRes = await fetch('https://www.mp3quran.net/api/v3/reciters?language=ar&reciter=22');
+          const catalog = await catalogRes.json();
+          const reciterData = catalog.reciters?.find(r => Number(r.id) === 22);
+          const moshaf = reciterData?.moshaf?.[0];
+          if (moshaf?.server) {
+            quranSurahAudioUrl =
+              `${moshaf.server.replace(/\/$/, '')}/${String(num).padStart(3, '0')}.mp3`;
+          }
+        } catch {}
+      } else {
+        const audioRes = await fetch(`https://api.alquran.cloud/v1/surah/${num}/${reciter}`);
+        audioJson = await audioRes.json();
+      }
+
       quranAyahs = textJson.data.ayahs.map((a, idx) => {
         let txt = a.text;
         if (idx === 0 && num !== 1 && txt.startsWith('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ')) {
@@ -876,7 +899,7 @@
         return {
           text: txt,
           numberInSurah: a.numberInSurah,
-          audio: audioJson.data?.ayahs?.[idx]?.audio || ''
+          audio: quranSurahAudioUrl || audioJson?.data?.ayahs?.[idx]?.audio || ''
         };
       });
       renderQuranAyahs();
@@ -918,8 +941,11 @@
     if (quranAudio) quranAudio.pause();
     quranAudio = new Audio(quranAyahs[idx].audio);
     quranAudio.onended = () => {
-      if (quranPlaybackActive && idx + 1 < quranAyahs.length) playAyah(idx + 1);
-      else stopSurahPlayback();
+      if (!quranSurahAudioUrl && quranPlaybackActive && idx + 1 < quranAyahs.length) {
+        playAyah(idx + 1);
+      } else {
+        stopSurahPlayback();
+      }
     };
     quranAudio.play().catch(() => stopSurahPlayback());
   }
