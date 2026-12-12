@@ -134,6 +134,25 @@
     }
     .quran-reader { line-height: 2.3; text-align: justify; font-family: 'Amiri', 'Traditional Arabic', serif; padding: 10px 4px; }
     .ayah-num { color: var(--gold); font-size: 0.85em; margin: 0 4px; }
+    .quran-controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .quran-controls select { margin: 0; }
+    .quran-controls .btn { height: 44px; }
+    .ayah-text {
+      border-radius: 8px;
+      padding: 3px 5px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .ayah-text.active {
+      background: #d4af3726;
+      color: #fef3c7;
+      box-shadow: inset 3px 0 var(--gold);
+    }
+    .follow-listening { color: var(--gold); font-size: 12px; margin: 4px 0 8px; min-height: 18px; }
 
     .juz-grid {
       display: grid;
@@ -340,6 +359,17 @@
           <button class="btn" onclick="changeFont(-2)">أ-</button>
         </div>
       </div>
+      <div class="quran-controls">
+        <select id="reciterSelect" aria-label="القارئ" onchange="changeReciter()">
+          <option value="ar.alafasy">مشاري العفاسي</option>
+          <option value="ar.abdulbasitmurattal">عبد الباسط عبد الصمد (مرتل)</option>
+          <option value="ar.husary">محمود خليل الحصري</option>
+          <option value="ar.minshawi">محمد صديق المنشاوي</option>
+        </select>
+        <button id="quranPlayBtn" class="btn btn-gold" onclick="toggleSurahPlayback()">▶ تشغيل</button>
+        <button id="followBtn" class="btn" onclick="toggleFollowListening()">🎙️ متابعة</button>
+      </div>
+      <div id="followStatus" class="follow-listening"></div>
       <div class="card">
         <div id="bismillah" style="text-align:center; color:var(--gold); font-size:20px; margin-bottom:12px;">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div id="ayahsContainer" class="quran-reader" style="font-size:22px;"></div>
@@ -769,6 +799,13 @@
   // ===== 3. القرآن الكريم =====
   let surahsData = [];
   let quranFontSize = parseInt(store.get('quran_font', '22'), 10);
+  let quranSurahNum = null;
+  let quranAyahs = [];
+  let activeAyahIndex = -1;
+  let quranAudio = null;
+  let quranPlaybackActive = false;
+  let followRecognition = null;
+  let followListening = false;
 
   async function loadSurahs() {
     const box = document.getElementById('surahsContainer');
@@ -813,25 +850,165 @@
     cont.style.fontSize = quranFontSize + 'px';
     cont.innerHTML = 'جاري تحميل الآيات...';
 
+    stopSurahPlayback();
+    activeAyahIndex = -1;
+    quranSurahNum = num;
     store.set('last_surah_num', num);
     store.set('last_surah_name', name);
 
     try {
-      const res = await fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani`);
-      const json = await res.json();
-      cont.innerHTML = json.data.ayahs.map((a, idx) => {
+      const reciter = store.get('quran_reciter', 'ar.alafasy');
+      document.getElementById('reciterSelect').value =
+        [...document.getElementById('reciterSelect').options].some(o => o.value === reciter)
+          ? reciter : 'ar.alafasy';
+
+      const [textRes, audioRes] = await Promise.all([
+        fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani`),
+        fetch(`https://api.alquran.cloud/v1/surah/${num}/${reciter}`)
+      ]);
+      const textJson = await textRes.json();
+      const audioJson = await audioRes.json();
+      quranAyahs = textJson.data.ayahs.map((a, idx) => {
         let txt = a.text;
         if (idx === 0 && num !== 1 && txt.startsWith('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ')) {
           txt = txt.replace('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', '').trim();
         }
-        return `${txt} <span class="ayah-num">﴿${a.numberInSurah}﴾</span>`;
-      }).join(' ');
+        return {
+          text: txt,
+          numberInSurah: a.numberInSurah,
+          audio: audioJson.data?.ayahs?.[idx]?.audio || ''
+        };
+      });
+      renderQuranAyahs();
     } catch {
       cont.innerHTML = 'تعذر تحميل الآيات، تأكد من اتصال الإنترنت.';
     }
   }
 
+  function renderQuranAyahs() {
+    const cont = document.getElementById('ayahsContainer');
+    cont.innerHTML = quranAyahs.map((a, idx) =>
+      `<span id="ayah-${idx}" class="ayah-text" onclick="playAyah(${idx})">${a.text} <span class="ayah-num">﴿${a.numberInSurah}﴾</span></span>`
+    ).join(' ');
+  }
+
+  function changeReciter() {
+    const reciter = document.getElementById('reciterSelect').value;
+    store.set('quran_reciter', reciter);
+    if (quranSurahNum) openSurah(quranSurahNum, document.getElementById('readerTitle').textContent);
+  }
+
+  function setActiveAyah(idx) {
+    if (activeAyahIndex >= 0) {
+      document.getElementById(`ayah-${activeAyahIndex}`)?.classList.remove('active');
+    }
+    activeAyahIndex = idx;
+    const ayah = document.getElementById(`ayah-${idx}`);
+    if (ayah) {
+      ayah.classList.add('active');
+      ayah.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+
+  function playAyah(idx) {
+    if (!quranAyahs[idx]) return;
+    setActiveAyah(idx);
+    quranPlaybackActive = true;
+    document.getElementById('quranPlayBtn').textContent = '⏸ إيقاف';
+    if (quranAudio) quranAudio.pause();
+    quranAudio = new Audio(quranAyahs[idx].audio);
+    quranAudio.onended = () => {
+      if (quranPlaybackActive && idx + 1 < quranAyahs.length) playAyah(idx + 1);
+      else stopSurahPlayback();
+    };
+    quranAudio.play().catch(() => stopSurahPlayback());
+  }
+
+  function toggleSurahPlayback() {
+    if (quranPlaybackActive) {
+      stopSurahPlayback();
+      return;
+    }
+    playAyah(activeAyahIndex >= 0 ? activeAyahIndex : 0);
+  }
+
+  function stopSurahPlayback() {
+    quranPlaybackActive = false;
+    if (quranAudio) {
+      quranAudio.pause();
+      quranAudio = null;
+    }
+    const btn = document.getElementById('quranPlayBtn');
+    if (btn) btn.textContent = '▶ تشغيل';
+  }
+
+  function toggleFollowListening() {
+    if (followListening) {
+      followListening = false;
+      if (followRecognition) followRecognition.stop();
+      document.getElementById('followBtn').textContent = '🎙️ متابعة';
+      document.getElementById('followStatus').textContent = 'تم إيقاف المتابعة';
+      return;
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      document.getElementById('followStatus').textContent =
+        'متابعة المايك غير مدعومة في هذا المتصفح. افتح التطبيق في Chrome أو Edge.';
+      return;
+    }
+
+    followRecognition = new SpeechRecognition();
+    followRecognition.lang = 'ar-SA';
+    followRecognition.continuous = true;
+    followRecognition.interimResults = true;
+    followListening = true;
+    document.getElementById('followBtn').textContent = '⏹ إيقاف';
+
+    followRecognition.onresult = event => {
+      let heard = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        heard += event.results[i][0].transcript;
+      }
+      document.getElementById('followStatus').textContent = heard ? `سمعت: ${heard}` : '';
+      followBestAyah(heard);
+    };
+    followRecognition.onerror = () => {
+      document.getElementById('followStatus').textContent =
+        'تعذر تشغيل المايكروفون. تحقق من إذن التسجيل.';
+    };
+    followRecognition.onend = () => {
+      if (followListening) {
+        try { followRecognition.start(); } catch {}
+      }
+    };
+    followRecognition.start();
+  }
+
+  function followBestAyah(heard) {
+    if (!heard || !quranAyahs.length) return;
+    const clean = text => text.replace(/[^\u0600-\u06FF\u0660-\u0669\s]/g, '')
+      .replace(/\s+/g, ' ').trim();
+    const spoken = clean(heard);
+    let bestIndex = -1;
+    let bestScore = 0;
+    const from = Math.max(0, activeAyahIndex);
+    for (let i = from; i < Math.min(quranAyahs.length, from + 12); i++) {
+      const words = clean(quranAyahs[i].text).split(' ');
+      let matched = 0;
+      words.forEach(word => { if (spoken.includes(word)) matched++; });
+      const score = words.length ? matched / words.length : 0;
+      if (score > bestScore) {
+        bestScore = score;
+        bestIndex = i;
+      }
+    }
+    if (bestIndex >= 0 && bestScore >= 0.15) setActiveAyah(bestIndex);
+  }
+
   function closeSurah() {
+    stopSurahPlayback();
+    if (followListening) toggleFollowListening();
     document.getElementById('quranReaderView').classList.add('hidden');
     document.getElementById('quranListView').classList.remove('hidden');
     checkLastRead();
