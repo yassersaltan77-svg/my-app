@@ -238,7 +238,32 @@
     <div class="card">
       <button class="btn btn-gold" style="width:100%; margin-bottom:10px;" onclick="detectGPS()">📍 تحديد موقعي تلقائياً (GPS)</button>
 
-      <label style="font-size:13px; color:var(--muted); display:block; margin-bottom:6px;">أو اختر مدينتك في السعودية:</label>
+      <label for="countrySelect" style="font-size:13px; color:var(--muted); display:block; margin-bottom:6px;">اختر الدولة:</label>
+      <select id="countrySelect" onchange="changeCountry()">
+        <option value="Saudi Arabia">السعودية</option>
+        <option value="Kuwait">الكويت</option>
+        <option value="Qatar">قطر</option>
+        <option value="Bahrain">البحرين</option>
+        <option value="Oman">عُمان</option>
+        <option value="Egypt">مصر</option>
+        <option value="Jordan">الأردن</option>
+        <option value="Palestine">فلسطين</option>
+        <option value="Lebanon">لبنان</option>
+        <option value="Syria">سوريا</option>
+        <option value="Iraq">العراق</option>
+        <option value="Yemen">اليمن</option>
+        <option value="Sudan">السودان</option>
+        <option value="Libya">ليبيا</option>
+        <option value="Tunisia">تونس</option>
+        <option value="Algeria">الجزائر</option>
+        <option value="Morocco">المغرب</option>
+        <option value="Mauritania">موريتانيا</option>
+        <option value="Somalia">الصومال</option>
+        <option value="Djibouti">جيبوتي</option>
+        <option value="Comoros">جزر القمر</option>
+      </select>
+
+      <label style="font-size:13px; color:var(--muted); display:block; margin-bottom:6px;">اختر مدينتك:</label>
       <select id="citySelect" onchange="changeCity()">
         <option value="Jeddah">جدة</option>
         <option value="Makkah">مكة المكرمة</option>
@@ -408,6 +433,41 @@
   let prayerTimings = null;
   const prayerNames = { Fajr: 'الفجر', Sunrise: 'الشروق', Dhuhr: 'الظهر', Asr: 'العصر', Maghrib: 'المغرب', Isha: 'العشاء' };
 
+  const countryCities = {
+    'Saudi Arabia': [
+      ['Jeddah', 'جدة'], ['Makkah', 'مكة المكرمة'], ['Madinah', 'المدينة المنورة'],
+      ['Riyadh', 'الرياض'], ['Dammam', 'الدمام'], ['Khobar', 'الخبر'],
+      ['Abha', 'أبها'], ['Tabuk', 'تبوك'], ['Hail', 'حائل'],
+      ['Buraydah', 'بريدة'], ['Jazan', 'جازان'], ['Najran', 'نجران']
+    ],
+    'Kuwait': [['Kuwait City', 'مدينة الكويت'], ['Jahra', 'الجهراء'], ['Ahmadi', 'الأحمدي']],
+    'Qatar': [['Doha', 'الدوحة'], ['Al Wakrah', 'الوكرة'], ['Al Khor', 'الخور']],
+    'Bahrain': [['Manama', 'المنامة'], ['Muharraq', 'المحرق'], ['Riffa', 'الرفاع']],
+    'Oman': [['Muscat', 'مسقط'], ['Salalah', 'صلالة'], ['Sohar', 'صحار'], ['Nizwa', 'نزوى']],
+    'Egypt': [['Cairo', 'القاهرة'], ['Alexandria', 'الإسكندرية'], ['Giza', 'الجيزة'], ['Mansoura', 'المنصورة'], ['Aswan', 'أسوان']],
+    'Jordan': [['Amman', 'عمّان'], ['Irbid', 'إربد'], ['Zarqa', 'الزرقاء'], ['Aqaba', 'العقبة']],
+    'Palestine': [['Jerusalem', 'القدس'], ['Gaza', 'غزة'], ['Ramallah', 'رام الله'], ['Nablus', 'نابلس'], ['Hebron', 'الخليل']],
+    'Lebanon': [['Beirut', 'بيروت'], ['Tripoli', 'طرابلس'], ['Sidon', 'صيدا']],
+    'Syria': [['Damascus', 'دمشق'], ['Aleppo', 'حلب'], ['Homs', 'حمص'], ['Latakia', 'اللاذقية']],
+    'Iraq': [['Baghdad', 'بغداد'], ['Basra', 'البصرة'], ['Mosul', 'الموصل'], ['Erbil', 'أربيل'], ['Najaf', 'النجف']],
+    'Yemen': [['Sanaa', 'صنعاء'], ['Aden', 'عدن'], ['Taiz', 'تعز'], ['Mukalla', 'المكلا']],
+    'Sudan': [['Khartoum', 'الخرطوم'], ['Omdurman', 'أم درمان'], ['Port Sudan', 'بورتسودان']],
+    'Libya': [['Tripoli', 'طرابلس'], ['Benghazi', 'بنغازي'], ['Misrata', 'مصراتة']],
+    'Tunisia': [['Tunis', 'تونس'], ['Sfax', 'صفاقس'], ['Sousse', 'سوسة']],
+    'Algeria': [['Algiers', 'الجزائر'], ['Oran', 'وهران'], ['Constantine', 'قسنطينة']],
+    'Morocco': [['Rabat', 'الرباط'], ['Casablanca', 'الدار البيضاء'], ['Marrakech', 'مراكش'], ['Fes', 'فاس'], ['Tangier', 'طنجة']],
+    'Mauritania': [['Nouakchott', 'نواكشوط'], ['Nouadhibou', 'نواذيبو']],
+    'Somalia': [['Mogadishu', 'مقديشو'], ['Hargeisa', 'هرجيسا']],
+    'Djibouti': [['Djibouti', 'جيبوتي']],
+    'Comoros': [['Moroni', 'موروني']]
+  };
+
+  function getCountryLabel(country) {
+    const sel = document.getElementById('countrySelect');
+    const option = [...sel.options].find(o => o.value === country);
+    return option ? option.text : country;
+  }
+
   function initCity() {
     const mode = store.get('moeen_loc_mode', 'city');
     if (mode === 'gps') {
@@ -419,33 +479,102 @@
         return;
       }
     }
+    const savedCountry = store.get('moeen_country', 'Saudi Arabia');
     const savedCity = store.get('moeen_city', 'Jeddah');
+    const countrySel = document.getElementById('countrySelect');
+    countrySel.value = [...countrySel.options].some(o => o.value === savedCountry) ? savedCountry : 'Saudi Arabia';
     const sel = document.getElementById('citySelect');
-    if ([...sel.options].some(o => o.value === savedCity)) {
-      sel.value = savedCity;
-      document.getElementById('locationLabel').textContent = sel.options[sel.selectedIndex].text + '، السعودية';
-    } else {
-      document.getElementById('locationLabel').textContent = savedCity;
+    updateCityOptions(countrySel.value);
+    let cityToFetch = savedCity;
+    if (countryCities[countrySel.value]) {
+      if ([...sel.options].some(o => o.value === savedCity)) {
+        sel.value = savedCity;
+      } else {
+        sel.selectedIndex = 0;
+        cityToFetch = sel.value;
+      }
+    } else if ([...sel.options].length === 0) {
+      document.getElementById('customCityInput').placeholder =
+        `اكتب اسم المدينة بالإنجليزي في ${getCountryLabel(countrySel.value)}...`;
+      if (savedCity !== 'Jeddah') {
+        document.getElementById('customCityInput').value = savedCity;
+      }
     }
-    fetchPrayersByCity(savedCity);
+
+    if ([...sel.options].some(o => o.value === cityToFetch)) {
+      sel.value = cityToFetch;
+    }
+    document.getElementById('locationLabel').textContent =
+      `${[...sel.options].find(o => o.value === cityToFetch)?.text || cityToFetch}، ${getCountryLabel(countrySel.value)}`;
+    if (!countryCities[countrySel.value]) {
+      if (savedCity !== 'Jeddah') {
+        cityToFetch = savedCity;
+        document.getElementById('locationLabel').textContent =
+          `${savedCity}، ${getCountryLabel(countrySel.value)}`;
+      } else {
+        document.getElementById('locationLabel').textContent = getCountryLabel(countrySel.value);
+        document.getElementById('prayersList').innerHTML =
+          '<p style="text-align:center; color:var(--muted);">اكتب اسم المدينة واضغط بحث.</p>';
+        return;
+      }
+    }
+    fetchPrayersByCity(cityToFetch, countrySel.value);
+  }
+
+  function updateCityOptions(country) {
+    const sel = document.getElementById('citySelect');
+    const cities = countryCities[country];
+    sel.innerHTML = '';
+    if (cities) {
+      sel.classList.remove('hidden');
+      cities.forEach(([value, label]) => sel.add(new Option(label, value)));
+    } else {
+      sel.classList.add('hidden');
+    }
+  }
+
+  function changeCountry() {
+    const country = document.getElementById('countrySelect').value;
+    store.set('moeen_loc_mode', 'city');
+    store.set('moeen_country', country);
+    updateCityOptions(country);
+
+    const sel = document.getElementById('citySelect');
+    if (!sel.classList.contains('hidden')) {
+      changeCity();
+      return;
+    }
+
+    const input = document.getElementById('customCityInput');
+    input.placeholder = `اكتب اسم المدينة بالإنجليزي في ${getCountryLabel(country)}...`;
+    input.value = '';
+    input.focus();
+    document.getElementById('locationLabel').textContent = getCountryLabel(country);
+    document.getElementById('prayersList').innerHTML =
+      '<p style="text-align:center; color:var(--muted);">اكتب اسم المدينة واضغط بحث.</p>';
   }
 
   function changeCity() {
     const sel = document.getElementById('citySelect');
     const city = sel.value;
+    const country = document.getElementById('countrySelect').value;
     store.set('moeen_loc_mode', 'city');
     store.set('moeen_city', city);
-    document.getElementById('locationLabel').textContent = sel.options[sel.selectedIndex].text + '، السعودية';
-    fetchPrayersByCity(city);
+    store.set('moeen_country', country);
+    document.getElementById('locationLabel').textContent =
+      `${sel.options[sel.selectedIndex].text}، ${getCountryLabel(country)}`;
+    fetchPrayersByCity(city, country);
   }
 
   function searchCustomCity() {
     const val = document.getElementById('customCityInput').value.trim();
     if (!val) return;
+    const country = document.getElementById('countrySelect').value;
     store.set('moeen_loc_mode', 'city');
     store.set('moeen_city', val);
-    document.getElementById('locationLabel').textContent = val;
-    fetchPrayersByCity(val, '');
+    store.set('moeen_country', country);
+    document.getElementById('locationLabel').textContent = `${val}، ${getCountryLabel(country)}`;
+    fetchPrayersByCity(val, country);
   }
 
   function detectGPS() {
