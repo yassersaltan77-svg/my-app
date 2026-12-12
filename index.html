@@ -371,6 +371,7 @@
     <div class="card hero-prayer">
       <div class="next-name" id="nextPrayerName">الصلاة القادمة</div>
       <div class="countdown" id="countdown">--:--:--</div>
+      <div id="prayerElapsedNext" class="hidden" style="font-size:12px; color:var(--muted);"></div>
       <div style="font-size:12px; color:var(--muted);" id="locationLabel">جدة، السعودية</div>
     </div>
 
@@ -1007,33 +1008,58 @@
     if (!prayerTimings) return;
     const now = new Date();
     const order = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
-    let nextKey = null;
-    let nextTime = null;
-
-    for (const k of order) {
-      const [hh, mm] = prayerTimings[k].split(':').map(Number);
-      const t = new Date(now);
-      t.setHours(hh, mm, 0, 0);
-      if (t > now) { nextKey = k; nextTime = t; break; }
-    }
-    if (!nextKey) {
-      nextKey = 'Fajr';
+    const prayerOrder = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+    const todayPrayers = prayerOrder.map(key => {
+      const [hh, mm] = prayerTimings[key].split(':').map(Number);
+      const time = new Date(now);
+      time.setHours(hh, mm, 0, 0);
+      return { key, time };
+    });
+    const nextPrayer = todayPrayers.find(prayer => prayer.time > now) || (() => {
       const [hh, mm] = prayerTimings.Fajr.split(':').map(Number);
-      nextTime = new Date(now);
-      nextTime.setDate(nextTime.getDate() + 1);
-      nextTime.setHours(hh, mm, 0, 0);
+      const time = new Date(now);
+      time.setDate(time.getDate() + 1);
+      time.setHours(hh, mm, 0, 0);
+      return { key: 'Fajr', time };
+    })();
+    const lastPrayerToday = [...todayPrayers].reverse().find(prayer => prayer.time <= now);
+    let lastPrayer = lastPrayerToday;
+    if (!lastPrayer) {
+      const [hh, mm] = prayerTimings.Isha.split(':').map(Number);
+      const time = new Date(now);
+      time.setDate(time.getDate() - 1);
+      time.setHours(hh, mm, 0, 0);
+      lastPrayer = { key: 'Isha', time };
     }
 
-    const diff = Math.max(0, Math.floor((nextTime - now) / 1000));
-    const hrs = String(Math.floor(diff / 3600)).padStart(2, '0');
-    const mins = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
-    const secs = String(diff % 60).padStart(2, '0');
+    const elapsedSeconds = Math.floor((now - lastPrayer.time) / 1000);
+    const secondsUntilNextPrayer = Math.max(0, Math.floor((nextPrayer.time - now) / 1000));
+    const formatDuration = seconds => {
+      const hrs = String(Math.floor(seconds / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+      const secs = String(seconds % 60).padStart(2, '0');
+      return `${hrs}:${mins}:${secs}`;
+    };
+    const elapsedLine = document.getElementById('prayerElapsedNext');
+    const isWithinElapsedWindow = elapsedSeconds >= 0 && now - lastPrayer.time <= 1800000;
 
-    document.getElementById('nextPrayerName').textContent = `المتبقي لصلاة ${prayerNames[nextKey]}`;
-    document.getElementById('countdown').textContent = `${hrs}:${mins}:${secs}`;
+    if (isWithinElapsedWindow) {
+      document.getElementById('nextPrayerName').textContent =
+        `مضى على أذان ${prayerNames[lastPrayer.key]}`;
+      document.getElementById('countdown').textContent = formatDuration(elapsedSeconds);
+      elapsedLine.textContent =
+        `المتبقي لصلاة ${prayerNames[nextPrayer.key]}: ${formatDuration(secondsUntilNextPrayer)}`;
+      elapsedLine.classList.remove('hidden');
+    } else {
+      document.getElementById('nextPrayerName').textContent =
+        `المتبقي لصلاة ${prayerNames[nextPrayer.key]}`;
+      document.getElementById('countdown').textContent = formatDuration(secondsUntilNextPrayer);
+      elapsedLine.textContent = '';
+      elapsedLine.classList.add('hidden');
+    }
 
     document.getElementById('prayersList').innerHTML = order.map(k => `
-      <div class="prayer-row ${k === nextKey ? 'active' : ''}">
+      <div class="prayer-row ${k === nextPrayer.key ? 'active' : ''}">
         <span>${prayerNames[k]}</span>
         <span class="prayer-time">${to12h(prayerTimings[k])}</span>
       </div>
