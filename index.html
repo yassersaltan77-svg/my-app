@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -686,6 +685,93 @@
     .nav-btn.active { color: var(--gold); font-weight: bold; }
     .nav-icon { font-size: 19px; }
 
+
+    /* بطاقة القبلة والتنبيهات */
+    .qibla-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+    }
+    .qibla-compass {
+      width: 78px;
+      height: 78px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      border: 2px solid var(--gold);
+      background: radial-gradient(circle, #0f4c3a, #07291e);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qibla-compass-ring {
+      position: absolute;
+      inset: 0;
+      transition: transform 0.2s ease-out;
+    }
+    .qibla-needle {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 5px;
+      font-size: 18px;
+      transition: transform 0.25s ease-out;
+    }
+    .qibla-n {
+      position: absolute;
+      top: 3px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 9px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .tafsir-sheet {
+      position: fixed;
+      inset: 0;
+      z-index: 350;
+      background: #000a;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+    .tafsir-dialog {
+      width: min(100%, 520px);
+      max-height: 80vh;
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--gold);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: calc(8px + env(safe-area-inset-bottom));
+    }
+    .tafsir-ayah {
+      font-family: 'Amiri Quran', 'Amiri', serif;
+      font-size: 20px;
+      line-height: 2;
+      color: var(--gold);
+      background: var(--bg);
+      padding: 10px 12px;
+      border-radius: 12px;
+      margin: 10px 0;
+      text-align: center;
+    }
+    .tafsir-body {
+      font-size: 15px;
+      line-height: 1.9;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
     .hidden { display: none; }
   </style>
 </head>
@@ -774,6 +860,23 @@
       </div>
 
       <div id="prayersList">جاري تحميل المواقيت...</div>
+
+      <button class="btn btn-gold" style="width:100%; margin-top:10px;" onclick="downloadPrayerCalendar()">🔔 تفعيل إشعار قبل الأذان بـ 5 دقائق (التقويم)</button>
+      <div id="prayerNotifyStatus" style="font-size:12px; color:var(--muted); text-align:center; margin-top:6px;"></div>
+
+      <div class="qibla-card" id="qiblaCard">
+        <div style="flex:1; min-width:0;">
+          <div style="font-weight:700; color:var(--gold); font-size:15px;">🧭 اتجاه القبلة</div>
+          <div id="qiblaDirectionText" style="font-size:13px; color:var(--text); margin-top:4px;">جاري حساب الاتجاه للمدينة المختارة...</div>
+          <button id="qiblaLiveBtn" class="btn" style="margin-top:8px; padding:6px 10px; font-size:12px;" onclick="enableQiblaCompass()">تفعيل البوصلة الحية</button>
+        </div>
+        <div class="qibla-compass" aria-label="بوصلة اتجاه القبلة">
+          <div id="qiblaCompassRing" class="qibla-compass-ring">
+            <span class="qibla-n">ش</span>
+            <div id="qiblaNeedle" class="qibla-needle">🕋</div>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -783,7 +886,11 @@
       <div class="pill active" onclick="showAdhkar('morning', this)">☀️ الصباح</div>
       <div class="pill" onclick="showAdhkar('evening', this)">🌙 المساء</div>
       <div class="pill" onclick="showAdhkar('afterPrayer', this)">🕌 بعد الصلاة</div>
-      <div class="pill" onclick="showAdhkar('ramadan', this)">✨ أدعية رمضان</div>
+      <div class="pill" onclick="showAdhkar('sleep', this)">🛌 النوم</div>
+      <div class="pill" onclick="showAdhkar('wakeup', this)">🌅 الاستيقاظ</div>
+      <div class="pill" onclick="showAdhkar('sunnahDuas', this)">🤲 أدعية صحيحة</div>
+      <div class="pill" onclick="showAdhkar('ruqyah', this)">🛡️ الرقية</div>
+      <div class="pill" onclick="showAdhkar('ramadan', this)">✨ رمضان</div>
     </div>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
       <span style="font-size:13px; color:var(--muted);">اضغط على الذكر للعدّ</span>
@@ -877,6 +984,20 @@
           <button class="btn btn-gold" onclick="jumpToQuranPage()">اذهب</button>
         </div>
         <div id="quranJumpMessage" class="follow-listening" role="status"></div>
+      </div>
+    </div>
+    <div id="tafsirModal" class="tafsir-sheet hidden" onclick="if(event.target===this) closeTafsirModal()">
+      <div class="tafsir-dialog" role="dialog" aria-modal="true" aria-labelledby="tafsirTitle">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <strong id="tafsirTitle" style="color:var(--gold); font-size:16px;">التفسير الميسّر</strong>
+          <button class="btn" style="padding:6px 10px;" onclick="closeTafsirModal()" aria-label="إغلاق">✕</button>
+        </div>
+        <div id="tafsirAyahText" class="tafsir-ayah"></div>
+        <div id="tafsirBodyText" class="tafsir-body">جاري تحميل التفسير...</div>
+        <div style="display:flex; gap:8px;">
+          <button id="tafsirPlayBtn" class="btn btn-gold" style="flex:1;" onclick="playAyahFromTafsir()">▶ استمع من هذه الآية</button>
+          <button class="btn" onclick="closeTafsirModal()">إغلاق</button>
+        </div>
       </div>
     </div>
   </section>
@@ -1367,11 +1488,144 @@
     }
   }
 
+  let currentCoords = { lat: 21.4858, lon: 39.1925 };
+  let qiblaAngle = 0;
+  let lastNotified5MinKey = '';
+
   function applyPrayerData(d) {
     prayerTimings = d.timings;
+    if (d.meta && typeof d.meta.latitude === 'number' && typeof d.meta.longitude === 'number') {
+      currentCoords = { lat: d.meta.latitude, lon: d.meta.longitude };
+      updateQiblaFromCoords(currentCoords.lat, currentCoords.lon);
+    }
     const h = d.date.hijri;
     document.getElementById('hijriDate').textContent = `${h.weekday.ar}، ${h.day} ${h.month.ar} ${h.year} هـ`;
     renderPrayers();
+  }
+
+  function updateQiblaFromCoords(lat, lon) {
+    const kaabaLat = 21.422487 * Math.PI / 180;
+    const kaabaLon = 39.826206 * Math.PI / 180;
+    const userLat = lat * Math.PI / 180;
+    const userLon = lon * Math.PI / 180;
+    const dLon = kaabaLon - userLon;
+    const y = Math.sin(dLon);
+    const x = Math.cos(userLat) * Math.tan(kaabaLat) - Math.sin(userLat) * Math.cos(dLon);
+    let deg = Math.atan2(y, x) * 180 / Math.PI;
+    deg = (deg + 360) % 360;
+    qiblaAngle = Math.round(deg);
+
+    const dirs = ['الشمال', 'شمال شرق', 'الشرق', 'جنوب شرق', 'الجنوب', 'جنوب غرب', 'الغرب', 'شمال غرب'];
+    const dirName = dirs[Math.round(deg / 45) % 8];
+    const cityLabel = document.getElementById('locationLabel').textContent;
+    document.getElementById('qiblaDirectionText').textContent =
+      `زاوية القبلة في ${cityLabel}: ${qiblaAngle}° (${dirName})`;
+    const needle = document.getElementById('qiblaNeedle');
+    if (needle) needle.style.transform = `rotate(${qiblaAngle}deg)`;
+  }
+
+  function handleCompassOrientation(event) {
+    let heading = null;
+    if (typeof event.webkitCompassHeading === 'number') {
+      heading = event.webkitCompassHeading;
+    } else if (event.absolute && typeof event.alpha === 'number') {
+      heading = 360 - event.alpha;
+    }
+    if (heading === null || Number.isNaN(heading)) return;
+    const ring = document.getElementById('qiblaCompassRing');
+    if (ring) ring.style.transform = `rotate(${-heading}deg)`;
+  }
+
+  async function enableQiblaCompass() {
+    const btn = document.getElementById('qiblaLiveBtn');
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' &&
+          typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const perm = await DeviceOrientationEvent.requestPermission();
+        if (perm !== 'granted') {
+          btn.textContent = 'تم رفض إذن البوصلة';
+          return;
+        }
+      }
+      window.addEventListener('deviceorientationabsolute', handleCompassOrientation, true);
+      window.addEventListener('deviceorientation', handleCompassOrientation, true);
+      btn.textContent = 'البوصلة الحية مفعّلة ✓';
+      btn.disabled = true;
+    } catch {
+      btn.textContent = 'استخدم الزاوية الظاهرة أعلاه';
+    }
+  }
+
+  function checkFiveMinutePrayerAlert(nextPrayer, secondsUntilNextPrayer) {
+    if (secondsUntilNextPrayer > 300 || secondsUntilNextPrayer < 240) return;
+    const todayKey = `${new Date().toDateString()}_${nextPrayer.key}`;
+    if (lastNotified5MinKey === todayKey) return;
+    lastNotified5MinKey = todayKey;
+
+    const msg = `باقي 5 دقائق على أذان ${prayerNames[nextPrayer.key]}`;
+    const status = document.getElementById('prayerNotifyStatus');
+    if (status) status.textContent = `⏰ ${msg}`;
+
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try {
+        new Notification('مُعِين — تنبيه الصلاة', { body: msg });
+      } catch {}
+    }
+  }
+
+  function downloadPrayerCalendar() {
+    if (!prayerTimings) return;
+    if ('Notification' in window && Notification.permission === 'default') {
+      try { Notification.requestPermission(); } catch {}
+    }
+    const cityLabel = document.getElementById('locationLabel').textContent;
+    const keys = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+    const pad = n => String(n).padStart(2, '0');
+    const lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Moeen App//Prayer Alerts//AR',
+      'CALSCALE:GREGORIAN'
+    ];
+    const baseDate = new Date();
+    for (let d = 0; d < 7; d++) {
+      const dt = new Date(baseDate);
+      dt.setDate(baseDate.getDate() + d);
+      const y = dt.getFullYear();
+      const m = pad(dt.getMonth() + 1);
+      const day = pad(dt.getDate());
+      keys.forEach(k => {
+        const [hh, mm] = prayerTimings[k].split(':').map(Number);
+        const startStr = `${y}${m}${day}T${pad(hh)}${pad(mm)}00`;
+        const endMin = hh * 60 + mm + 15;
+        const endStr = `${y}${m}${day}T${pad(Math.floor(endMin / 60) % 24)}${pad(endMin % 60)}00`;
+        lines.push(
+          'BEGIN:VEVENT',
+          `UID:moeen-${k}-${y}${m}${day}@my-app`,
+          `DTSTART:${startStr}`,
+          `DTEND:${endStr}`,
+          `SUMMARY:أذان ${prayerNames[k]} (${cityLabel})`,
+          'BEGIN:VALARM',
+          'TRIGGER:-PT5M',
+          'ACTION:DISPLAY',
+          `DESCRIPTION:باقي 5 دقائق على أذان ${prayerNames[k]}`,
+          'END:VALARM',
+          'END:VEVENT'
+        );
+      });
+    }
+    lines.push('END:VCALENDAR');
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'moeen-prayer-alerts.ics';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    document.getElementById('prayerNotifyStatus').textContent =
+      'تم تجهيز تنبيهات قبل الأذان بـ 5 دقائق لمدة 7 أيام — افتح الملف لإضافته للتقويم.';
   }
 
   function to12h(timeStr) {
@@ -1419,6 +1673,7 @@
       return `${hrs}:${mins}:${secs}`;
     };
     const elapsedLine = document.getElementById('prayerElapsedNext');
+    checkFiveMinutePrayerAlert(nextPrayer, secondsUntilNextPrayer);
     const isWithinElapsedWindow = elapsedSeconds >= 0 && now - lastPrayer.time <= 1800000;
 
     if (isWithinElapsedWindow) {
@@ -1470,6 +1725,38 @@
       { text: 'الْحَمْدُ لِلَّهِ.', count: 33 },
       { text: 'اللَّهُ أَكْبَرُ.', count: 33 },
       { text: 'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ.', count: 1 }
+    ],
+    sleep: [
+      { text: 'آية الكرسي: اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ...', count: 1 },
+      { text: 'قراءة سورة الإخلاص والفلق والناس والنفث في الكفين ومسح ما استطاع من الجسد.', count: 3 },
+      { text: 'بِاسْمِكَ رَبِّي وَضَعْتُ جَنْبِي وَبِكَ أَرْفَعُهُ، فَإِنْ أَمْسَكْتَ نَفْسِي فَارْحَمْهَا، وَإِنْ أَرْسَلْتَهَا فَاحْفَظْهَا بِمَا تَحْفَظُ بِهِ عِبَادَكَ الصَّالِحِينَ.', count: 1 },
+      { text: 'اللَّهُمَّ قِنِي عَذَابَكَ يَوْمَ تَبْعَثُ عِبَادَكَ.', count: 3 },
+      { text: 'بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا.', count: 1 },
+      { text: 'سُبْحَانَ اللَّهِ.', count: 33 },
+      { text: 'الْحَمْدُ لِلَّهِ.', count: 33 },
+      { text: 'اللَّهُ أَكْبَرُ.', count: 34 }
+    ],
+    wakeup: [
+      { text: 'الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ.', count: 1 },
+      { text: 'لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلَا إِلَٰهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ، رَبِّ اغْفِرْ لِي.', count: 1 },
+      { text: 'الْحَمْدُ لِلَّهِ الَّذِي عَافَانِي فِي جَسَدِي، وَرَدَّ عَلَيَّ رُوحِي، وَأَذِنَ لِي بِذِكْرِهِ.', count: 1 }
+    ],
+    sunnahDuas: [
+      { text: 'سيد الاستغفار: اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ.', count: 1 },
+      { text: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ.', count: 1 },
+      { text: 'اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ.', count: 1 },
+      { text: 'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْجُبْنِ وَالْبُخْلِ، وَضَلَعِ الدَّيْنِ وَغَلَبَةِ الرِّجَالِ.', count: 1 },
+      { text: 'بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ (عند الخروج من المنزل).', count: 1 },
+      { text: 'لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ.', count: 3 },
+      { text: 'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ.', count: 1 }
+    ],
+    ruqyah: [
+      { text: 'قراءة سورة الفاتحة بتدبر ويقين.', count: 1 },
+      { text: 'آية الكرسي: اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ...', count: 1 },
+      { text: 'قراءة سورة الإخلاص والفلق والناس.', count: 3 },
+      { text: 'بِسْمِ اللَّهِ أَرْقِيكَ، مِنْ كُلِّ شَيْءٍ يُؤْذِيكَ، مِنْ شَرِّ كُلِّ نَفْسٍ أَوْ عَيْنِ حَاسِدٍ، اللَّهُ يَشْفِيكَ، بِسْمِ اللَّهِ أَرْقِيكَ.', count: 3 },
+      { text: 'أَذْهِبِ الْبَاسَ رَبَّ النَّاسِ، اشْفِ وَأَنْتَ الشَّافِي، لَا شِفَاءَ إِلَّا شِفَاؤُكَ، شِفَاءً لَا يُغَادِرُ سَقَماً.', count: 3 },
+      { text: 'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ.', count: 3 }
     ],
     ramadan: [
       { text: 'اللَّهُمَّ بَلِّغْنَا رَمَضَانَ وَأَعِنَّا فِيهِ عَلَى الصِّيَامِ وَالْقِيَامِ وَتِلَاوَةِ الْقُرْآنِ.', count: 3 },
@@ -1975,6 +2262,9 @@
     cont.innerHTML = `<p>${verses}</p>`;
   }
 
+  const tafsirCache = {};
+  let selectedTafsirAyahIndex = -1;
+
   function handleQuranAyahClick(index) {
     if (hideQuranAyat) {
       if (!revealedAyahIndexes.has(index)) {
@@ -1983,7 +2273,49 @@
       }
       return;
     }
-    playAyah(index);
+    openAyahTafsir(index);
+  }
+
+  async function openAyahTafsir(index) {
+    const ayah = quranAyahs[index];
+    if (!ayah) return;
+    selectedTafsirAyahIndex = index;
+    document.getElementById('tafsirTitle').textContent =
+      `التفسير الميسّر · ${ayah.surah.name} (${Number(ayah.numberInSurah).toLocaleString('ar-SA')})`;
+    document.getElementById('tafsirAyahText').textContent = ayah.text;
+    const bodyEl = document.getElementById('tafsirBodyText');
+    document.getElementById('tafsirModal').classList.remove('hidden');
+
+    if (tafsirCache[ayah.number]) {
+      bodyEl.textContent = tafsirCache[ayah.number];
+      return;
+    }
+    bodyEl.textContent = 'جاري جلب التفسير...';
+    try {
+      const res = await fetch(`https://api.alquran.cloud/v1/ayah/${ayah.number}/ar.muyassar`);
+      const json = await res.json();
+      if (!res.ok || json.code !== 200 || !json.data?.text) {
+        throw new Error('تعذر جلب التفسير');
+      }
+      tafsirCache[ayah.number] = json.data.text;
+      if (selectedTafsirAyahIndex === index) {
+        bodyEl.textContent = json.data.text;
+      }
+    } catch {
+      if (selectedTafsirAyahIndex === index) {
+        bodyEl.textContent = 'تعذر تحميل التفسير الميسّر حالياً. تحقق من اتصال الإنترنت.';
+      }
+    }
+  }
+
+  function closeTafsirModal() {
+    document.getElementById('tafsirModal').classList.add('hidden');
+  }
+
+  function playAyahFromTafsir() {
+    const idx = selectedTafsirAyahIndex;
+    closeTafsirModal();
+    if (idx >= 0) playAyah(idx);
   }
 
   function revealNextAyah() {
