@@ -653,6 +653,10 @@
           <div style="margin-top:12px; font-size:13px; color:var(--muted);">الآية التالية للتسميع</div>
           <div id="audioCurrentAyah" class="audio-current-ayah hidden"></div>
           <div id="audioRecitationStatus" class="follow-listening" role="status">ابدأ التسميع عند الاستعداد.</div>
+          <div id="audioMicTranscript" class="follow-listening" aria-live="polite" style="font-size:12px; margin-top:6px;">
+            ما يسمعه المايك الآن: —
+          </div>
+          <div id="audioMatchProgress" style="font-size:12px; color:var(--muted); text-align:center; margin-top:4px;"></div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
             <button id="audioMicButton" class="btn btn-gold" onclick="toggleAudioRecognition()">ابدأ التسميع بالمايك 🎙️</button>
             <button id="audioHintButton" class="btn" onclick="revealAudioAyah()">إظهار تلميح / كشف الآية</button>
@@ -1996,6 +2000,8 @@
       document.getElementById('audioQuizResultView').classList.add('hidden');
       document.getElementById('audioQuizSessionView').classList.remove('hidden');
       document.getElementById('audioRecitationStatus').textContent = 'ابدأ التسميع عند الاستعداد.';
+      document.getElementById('audioMicTranscript').textContent = 'ما يسمعه المايك الآن: —';
+      document.getElementById('audioMatchProgress').textContent = '';
       audioSpeechResultStartIndex = 0;
       audioSpeechResultCount = 0;
       renderAudioRecitationPosition();
@@ -2063,6 +2069,14 @@
     return previous[expected.length] / expected.length;
   }
 
+  function recitationMatchesEndingWords(spokenText, expectedText) {
+    const spoken = normalizeRecitationText(spokenText);
+    const expected = normalizeRecitationText(expectedText);
+    if (!spoken.length || !expected.length) return false;
+    const ending = expected.slice(-Math.min(2, expected.length));
+    return spoken.slice(-ending.length).join(' ') === ending.join(' ');
+  }
+
   function toggleAudioRecognition() {
     if (!audioRecitation) return;
     if (audioRecognitionActive) {
@@ -2101,19 +2115,26 @@
       if (audioRecitation.advancing) return;
       const results = Array.from(event.results).slice(audioSpeechResultStartIndex);
       const transcript = results.map(result => result[0].transcript).join(' ');
+      document.getElementById('audioMicTranscript').textContent =
+        `ما يسمعه المايك الآن: ${transcript || '…'}`;
       const currentPosition = audioRecitation.positions[audioRecitation.positionIndex];
       const expected = currentPosition.targetAyahs[audioRecitation.targetIndex];
-      if (recitationMatchRatio(transcript, expected.text) >= 0.6 &&
-          results[results.length - 1]?.isFinal) {
+      const matchRatio = recitationMatchRatio(transcript, expected.text);
+      document.getElementById('audioMatchProgress').textContent =
+        `مطابقة الكلمات: ${Math.round(matchRatio * 100)}%`;
+      if (matchRatio >= 0.45 || recitationMatchesEndingWords(transcript, expected.text)) {
         completeAudioAyah(event.results.length);
       } else if (results.some(result => result.isFinal)) {
         document.getElementById('audioRecitationStatus').textContent = 'حاول مرة أخرى 🌱';
+      } else {
+        document.getElementById('audioRecitationStatus').textContent = 'أكمل القراءة، تتم المطابقة أثناء التسميع.';
       }
     };
     recognition.onerror = event => {
       const status = document.getElementById('audioRecitationStatus');
       if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-        status.textContent = 'لم يتم السماح باستخدام المايك. يمكنك استخدام التلميح أو الانتقال للموضع التالي.';
+        status.textContent =
+          'لم يُسمح بالمايكروفون. من إعدادات iPhone > Safari > الميكروفون اختر «سماح»، ثم أعد تحميل التطبيق.';
         stopAudioRecognition();
       } else if (event.error === 'audio-capture') {
         status.textContent = 'تعذر الوصول إلى المايك. تحقق من صلاحياته ثم استخدم التلميح عند الحاجة.';
@@ -2125,16 +2146,22 @@
     recognition.onend = () => {
       if (!audioRecognitionActive || audioRecognition !== recognition ||
           !audioRecitation || audioRecitation.id !== runId) return;
-      setTimeout(() => {
-        if (!audioRecognitionActive || audioRecognition !== recognition ||
-            !audioRecitation || audioRecitation.id !== runId) return;
-        try {
-          recognition.start();
-        } catch {
-          document.getElementById('audioRecitationStatus').textContent =
-            'تعذر إعادة تشغيل المايك. أوقفه ثم ابدأه مرة أخرى أو استخدم التلميح.';
-        }
-      }, 250);
+      audioSpeechResultStartIndex = 0;
+      audioSpeechResultCount = 0;
+      try {
+        recognition.start();
+      } catch {
+        setTimeout(() => {
+          if (!audioRecognitionActive || audioRecognition !== recognition ||
+              !audioRecitation || audioRecitation.id !== runId) return;
+          try {
+            recognition.start();
+          } catch {
+            document.getElementById('audioRecitationStatus').textContent =
+              'تعذر إعادة تشغيل المايك. أوقفه ثم ابدأه مرة أخرى أو استخدم التلميح.';
+          }
+        }, 250);
+      }
     };
 
     audioRecognition = recognition;
@@ -2142,6 +2169,8 @@
     audioSpeechResultStartIndex = 0;
     audioSpeechResultCount = 0;
     document.getElementById('audioRecitationStatus').textContent = 'استمع للآية التالية وابدأ القراءة.';
+    document.getElementById('audioMicTranscript').textContent = 'ما يسمعه المايك الآن: —';
+    document.getElementById('audioMatchProgress').textContent = 'المطابقة تظهر أثناء القراءة.';
     renderAudioRecitationPosition();
     try {
       recognition.start();
@@ -2180,6 +2209,7 @@
     audioSpeechResultStartIndex = resultLength;
     document.getElementById('audioRecitationStatus').textContent =
       withoutHint ? 'أحسنت، تم تسميع الآية بنجاح ✓' : 'تمت مراجعة الآية بالتلميح ✓';
+    document.getElementById('audioMatchProgress').textContent = 'اكتملت مطابقة الآية.';
     renderAudioRecitationPosition();
     const runId = audioRecitation.id;
     setTimeout(() => {
@@ -2206,6 +2236,8 @@
       return;
     }
     document.getElementById('audioRecitationStatus').textContent = 'اقرأ الآية التالية عند الاستعداد.';
+    document.getElementById('audioMicTranscript').textContent = 'ما يسمعه المايك الآن: —';
+    document.getElementById('audioMatchProgress').textContent = '';
     renderAudioRecitationPosition();
   }
 
