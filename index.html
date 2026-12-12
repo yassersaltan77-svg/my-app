@@ -454,6 +454,7 @@
       ['Samtah', 'صامطة'], ['Farasan', 'فرسان'], ['Arar', 'عرعر'],
       ['Rafha', 'رفحاء'], ['Turaif', 'طريف'], ['Sakaka', 'سكاكا'],
       ['Dumat Al Jandal', 'دومة الجندل'], ['Qurayyat', 'القريات'],
+      ['Al Jawf', 'منطقة الجوف'], ['Tabarjal', 'طبرجل'],
       ['Taif', 'الطائف'], ['Yanbu', 'ينبع'], ['Rabigh', 'رابغ'],
       ['Al Lith', 'الليث'], ['Al Qunfudhah', 'القنفذة'], ['Turubah', 'تربة']
     ],
@@ -933,7 +934,7 @@
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js')
+      navigator.serviceWorker.register('./sw.js?v=ef9356f')
         .then(registration => {
           registration.update();
           if (registration.waiting) {
@@ -941,10 +942,15 @@
           }
         })
         .catch(() => {});
+      setTimeout(() => sessionStorage.removeItem('moeen_auto_reloaded'), 10000);
     });
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (navigator.serviceWorker.controller) window.location.reload();
+      if (navigator.serviceWorker.controller &&
+          !sessionStorage.getItem('moeen_auto_reloaded')) {
+        sessionStorage.setItem('moeen_auto_reloaded', '1');
+        window.location.reload();
+      }
     });
   }
 
