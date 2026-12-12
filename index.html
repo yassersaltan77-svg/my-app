@@ -775,6 +775,7 @@
         <option value="Somalia">الصومال</option>
         <option value="Djibouti">جيبوتي</option>
         <option value="Comoros">جزر القمر</option>
+        <option value="Turkey">تركيا</option>
       </select>
 
       <label style="font-size:13px; color:var(--muted); display:block; margin-bottom:6px;">اختر مدينتك:</label>
@@ -1261,7 +1262,13 @@
     'Mauritania': [['Nouakchott', 'نواكشوط'], ['Nouadhibou', 'نواذيبو']],
     'Somalia': [['Mogadishu', 'مقديشو'], ['Hargeisa', 'هرجيسا']],
     'Djibouti': [['Djibouti', 'جيبوتي']],
-    'Comoros': [['Moroni', 'موروني']]
+    'Comoros': [['Moroni', 'موروني']],
+    'Turkey': [
+      ['Istanbul', 'إسطنبول'], ['Ankara', 'أنقرة'], ['Izmir', 'إزمير'],
+      ['Bursa', 'بورصة'], ['Antalya', 'أنطاليا'], ['Konya', 'قونية'],
+      ['Trabzon', 'طرابزون'], ['Gaziantep', 'غازي عنتاب'],
+      ['Adana', 'أضنة'], ['Mersin', 'مرسين']
+    ]
   };
 
   function getCountryLabel(country) {
@@ -1416,7 +1423,8 @@
     'Libya': 5,
     'Tunisia': 18,
     'Algeria': 19,
-    'Morocco': 21
+    'Morocco': 21,
+    'Turkey': 13
   };
   let currentPrayerTimezone = '';
   let lastPrayerFetchDate = '';
@@ -1460,7 +1468,17 @@
     'Palestine|Gaza': [31.5017, 34.4668],
     'Palestine|Ramallah': [31.9038, 35.2034],
     'Palestine|Nablus': [32.2211, 35.2544],
-    'Palestine|Hebron': [31.5326, 35.0998]
+    'Palestine|Hebron': [31.5326, 35.0998],
+    'Turkey|Istanbul': [41.0082, 28.9784],
+    'Turkey|Ankara': [39.9334, 32.8597],
+    'Turkey|Izmir': [38.4237, 27.1428],
+    'Turkey|Bursa': [40.1885, 29.0610],
+    'Turkey|Antalya': [36.8969, 30.7133],
+    'Turkey|Konya': [37.8746, 32.4932],
+    'Turkey|Trabzon': [41.0027, 39.7168],
+    'Turkey|Gaziantep': [37.0662, 37.3833],
+    'Turkey|Adana': [37.0000, 35.3213],
+    'Turkey|Mersin': [36.8121, 34.6415]
   };
 
   async function fetchPrayersByCity(city, country = 'Saudi Arabia', silent = false) {
