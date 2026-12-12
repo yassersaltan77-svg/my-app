@@ -153,6 +153,145 @@
     .quran-page .quran-reader p { margin: 0; }
     .quran-page .ayah-text { padding: 0; }
     .quran-page .ayah-text.recited { color: inherit; }
+    .quran-page-info {
+      position: sticky;
+      top: 4px;
+      z-index: 20;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px;
+      margin: 8px 0;
+      border: 1px solid var(--gold);
+      border-radius: 12px;
+      background: var(--card);
+      color: var(--text);
+      text-align: right;
+      font: inherit;
+      cursor: pointer;
+    }
+    .quran-page-info span { font-size: 13px; }
+    .quran-page-navigation {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 8px 0;
+    }
+    .quran-page-navigation .btn { flex: 1; }
+    .quran-audio-notice {
+      min-height: 18px;
+      margin: 4px 0 8px;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+    }
+    .quran-jump-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: #000a;
+    }
+    .quran-jump-dialog {
+      width: min(100%, 520px);
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--card);
+    }
+    .quran-jump-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      overflow-y: auto;
+      min-height: 180px;
+      max-height: 38vh;
+      padding: 4px 0;
+    }
+    .quran-jump-list .btn {
+      min-width: 0;
+      padding: 8px 5px;
+      font-size: 12px;
+    }
+    .quran-controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .quran-controls select { grid-column: 1 / -1; margin: 0; }
+    .quran-controls .btn { min-height: 44px; padding: 8px 6px; font-size: 12px; }
+    .quran-page-stage {
+      position: relative;
+      isolation: isolate;
+    }
+    .quran-page-stage::before {
+      content: '';
+      position: absolute;
+      inset: 4px 1px -2px;
+      z-index: 0;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--card-2);
+      box-shadow: 0 8px 18px #0003;
+      pointer-events: none;
+    }
+    .quran-page-stage.paper::before {
+      border-color: #c9ad72;
+      background: #f5ecd8;
+    }
+    .quran-page {
+      position: relative;
+      z-index: 1;
+      touch-action: pan-y;
+      transform: perspective(1400px) rotateY(var(--page-turn-angle, 0deg));
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      backface-visibility: hidden;
+      transition: transform 0s, background-color 0.2s, color 0.2s;
+      will-change: transform;
+    }
+    .quran-page.page-turn-prev { transform-origin: right center; }
+    .quran-page.page-dragging { transition: none; }
+    .quran-page.page-settling {
+      transition: transform 220ms cubic-bezier(0.2, 0.75, 0.25, 1);
+    }
+    .quran-page::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .quran-page.page-dragging::after,
+    .quran-page.page-settling::after { opacity: 1; }
+    .quran-page.page-turn-next::after {
+      background: linear-gradient(90deg, #0005, transparent 28%, transparent 82%, #0002);
+    }
+    .quran-page.page-turn-prev::after {
+      background: linear-gradient(270deg, #0005, transparent 28%, transparent 82%, #0002);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .quran-page.page-settling { transition-duration: 1ms; }
+    }
+    .ayah-text.active {
+      background: #d4af3766;
+      color: #fff4bf;
+      box-shadow: inset 0 -2px var(--gold), 0 0 0 1px #d4af3766;
+    }
+    .quran-page.paper .ayah-text.active {
+      background: #d4af3766;
+      color: #26352b;
+      box-shadow: inset 0 -2px #c79d35, 0 0 0 1px #c79d3566;
+    }
+    .hidden-ayah { filter: blur(7px); user-select: none; }
     .quiz-choice {
       width: 100%;
       text-align: right;
@@ -456,10 +595,10 @@
 
   <!-- 3. قسم القرآن الكريم -->
   <section id="sec-quran" class="hidden">
-    <div id="quranListView">
+    <div id="quranListView" class="hidden">
       <div id="lastReadBox" class="card hidden" style="display:flex; justify-content:space-between; align-items:center;">
         <div>
-          <div style="font-size:12px; color:var(--muted);">آخر سورة قرأتها</div>
+          <div style="font-size:12px; color:var(--muted);">آخر صفحة قرأتها</div>
           <div id="lastReadName" style="font-weight:bold; color:var(--gold);"></div>
         </div>
         <button class="btn btn-gold" onclick="openLastSurah()">متابعة القراءة</button>
@@ -468,14 +607,23 @@
       <div id="surahsContainer">جاري تحميل فهرس السور...</div>
     </div>
 
-    <div id="quranReaderView" class="hidden">
+    <div id="quranReaderView">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
-        <button class="btn" onclick="closeSurah()">→ السور</button>
+        <button class="btn" onclick="openQuranNavigator()">☰ الفهرس</button>
         <strong id="readerTitle" style="color:var(--gold);"></strong>
         <div style="display:flex; gap:6px;">
           <button class="btn" onclick="changeFont(2)">أ+</button>
           <button class="btn" onclick="changeFont(-2)">أ-</button>
         </div>
+      </div>
+      <button id="quranPageInfo" class="quran-page-info" onclick="openQuranNavigator()" aria-label="فتح فهرس المصحف">
+        <span id="quranPageCurrentSurah">اسم السورة</span>
+        <span id="quranPageCurrentJuz">الجزء —</span>
+        <span id="quranPageCurrentNumber">صفحة — من 604</span>
+      </button>
+      <div class="quran-page-navigation">
+        <button id="quranPreviousPage" class="btn" onclick="changeQuranPage(-1)">الصفحة السابقة</button>
+        <button id="quranNextPage" class="btn btn-gold" onclick="changeQuranPage(1)">الصفحة التالية</button>
       </div>
       <div class="quran-controls">
         <select id="reciterSelect" aria-label="القارئ" onchange="changeReciter()">
@@ -492,14 +640,42 @@
         </select>
         <button id="quranPlayBtn" class="btn btn-gold" onclick="toggleSurahPlayback()">▶ تشغيل</button>
         <button id="followBtn" class="btn" onclick="toggleFollowListening()">🎙️ متابعة</button>
-        <button id="hideAyatBtn" class="btn" onclick="toggleHideAyat()">👁 إخفاء الآيات</button>
+        <button id="hideAyatBtn" class="btn" onclick="toggleHideAyat()">🧠 وضع الحفظ (إخفاء الآيات)</button>
+        <button id="revealNextAyahBtn" class="btn" onclick="revealNextAyah()">اكشف الآية التالية</button>
         <button id="quranThemeBtn" class="btn" onclick="toggleQuranTheme()">📜 ورق المصحف</button>
       </div>
       <div id="followStatus" class="follow-listening"></div>
-      <div class="card quran-page">
-        <div id="bismillah" style="text-align:center; color:var(--gold); font-size:20px; margin-bottom:12px;">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
-        <div id="ayahsContainer" class="quran-reader" style="font-size:22px;"></div>
-        <div id="spokenAyahText" class="spoken-ayah hidden"></div>
+      <div id="quranAudioNotice" class="quran-audio-notice" role="status"></div>
+      <div id="quranPageStage" class="quran-page-stage">
+        <div id="quranPageSurface" class="card quran-page" aria-label="صفحة المصحف، اسحب لتقليب الصفحات" ontouchstart="quranTouchStart(event)" ontouchmove="quranTouchMove(event)" ontouchend="quranTouchEnd(event)" ontouchcancel="quranTouchCancel()">
+          <div id="bismillah" class="hidden" style="text-align:center; color:var(--gold); font-size:20px; margin-bottom:12px;">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+          <div id="ayahsContainer" class="quran-reader" style="font-size:22px;"></div>
+          <div id="spokenAyahText" class="spoken-ayah hidden"></div>
+        </div>
+      </div>
+      <div class="quran-page-navigation">
+        <button class="btn" onclick="changeQuranPage(-1)">الصفحة السابقة</button>
+        <button class="btn btn-gold" onclick="changeQuranPage(1)">الصفحة التالية</button>
+      </div>
+    </div>
+
+    <div id="quranJumpModal" class="quran-jump-overlay hidden" onclick="closeQuranNavigatorFromBackdrop(event)">
+      <div class="card quran-jump-dialog" role="dialog" aria-modal="true" aria-labelledby="quranJumpTitle" onclick="event.stopPropagation()">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <h2 id="quranJumpTitle" style="margin:0; color:var(--gold); font-size:18px;">الانتقال في المصحف</h2>
+          <button class="btn" onclick="closeQuranNavigator()" aria-label="إغلاق">✕</button>
+        </div>
+        <div class="tabs-inline" style="margin-top:10px;">
+          <button id="quranSurahTabButton" class="pill active" onclick="setQuranNavigatorTab('surahs')">السور</button>
+          <button id="quranJuzTabButton" class="pill" onclick="setQuranNavigatorTab('juz')">الأجزاء</button>
+        </div>
+        <div id="quranSurahJumpList" class="quran-jump-list"></div>
+        <div id="quranJuzJumpList" class="quran-jump-list hidden"></div>
+        <div style="display:flex; gap:8px; align-items:center; margin-top:10px;">
+          <input id="quranJumpPageInput" type="number" min="1" max="604" inputmode="numeric" placeholder="رقم الصفحة" style="margin:0;">
+          <button class="btn btn-gold" onclick="jumpToQuranPage()">اذهب</button>
+        </div>
+        <div id="quranJumpMessage" class="follow-listening" role="status"></div>
       </div>
     </div>
   </section>
@@ -776,7 +952,7 @@
     });
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    if (tab === 'quran' && surahsData.length === 0) loadSurahs();
+    if (tab === 'quran') showQuranMushaf();
     if (tab === 'hifz') initHifz();
     if (tab === 'quiz') initMemoryQuiz();
   }
@@ -1143,7 +1319,10 @@
   // ===== 3. القرآن الكريم =====
   let surahsData = [];
   let quranFontSize = parseInt(store.get('quran_font', '22'), 10);
-  let quranSurahNum = null;
+  let quranPageNumber = 0;
+  let quranPageLoadingNumber = 0;
+  let quranPageLoadRequestId = 0;
+  let quranTouchGesture = null;
   let quranAyahs = [];
   let activeAyahIndex = -1;
   let quranTheme = store.get('quran_theme', 'dark');
@@ -1151,7 +1330,6 @@
   let quranPlaybackActive = false;
   let followRecognition = null;
   let followListening = false;
-  let quranSurahAudioUrl = '';
   let hideQuranAyat = false;
   let followHeardText = '';
   let followWordIndex = 0;
@@ -1201,6 +1379,32 @@
       ayahFolder: 'Abdurrahmaan_As-Sudais_192kbps'
     }
   };
+  const quranAyahAudioEditions = new Set([
+    'ar.alafasy',
+    'ar.abdulbasitmurattal',
+    'ar.husary',
+    'ar.minshawi',
+    'ar.mahermuaiqly',
+    'ar.yasseraldossari',
+    'ar.saoodshuraym',
+    'ar.abdurrahmaansudais'
+  ]);
+  const quranJuzStartPages = [
+    1, 22, 42, 62, 82, 102, 121, 142, 162, 182,
+    201, 222, 242, 262, 282, 302, 322, 342, 362, 382,
+    402, 422, 442, 462, 482, 502, 522, 542, 562, 582
+  ];
+
+  function showQuranMushaf() {
+    document.getElementById('quranListView').classList.add('hidden');
+    document.getElementById('quranReaderView').classList.remove('hidden');
+    if (quranPageNumber || quranPageLoadingNumber) return;
+
+    const savedPage = Number(store.get('last_quran_page', '1'));
+    const page = Number.isInteger(savedPage) && savedPage >= 1 && savedPage <= 604
+      ? savedPage : 1;
+    openQuranPage(page);
+  }
 
   async function loadSurahs() {
     const box = document.getElementById('surahsContainer');
@@ -1240,71 +1444,273 @@
     document.getElementById('quranListView').classList.add('hidden');
     document.getElementById('quranReaderView').classList.remove('hidden');
     document.getElementById('readerTitle').textContent = name;
-    document.getElementById('bismillah').classList.toggle('hidden', num === 1 || num === 9);
-    applyQuranTheme();
     const cont = document.getElementById('ayahsContainer');
     cont.style.fontSize = quranFontSize + 'px';
-    cont.innerHTML = 'جاري تحميل الآيات...';
+    cont.textContent = 'جاري تحديد صفحة بداية السورة...';
 
     stopSurahPlayback();
+    if (followListening) toggleFollowListening();
     activeAyahIndex = -1;
     wrongAyahIndex = -1;
     revealedAyahIndexes = new Set();
-    quranSurahNum = num;
-    store.set('last_surah_num', num);
-    store.set('last_surah_name', name);
+    const requestId = ++quranPageLoadRequestId;
 
     try {
-      const reciter = store.get('quran_reciter', 'ar.alafasy');
-      document.getElementById('reciterSelect').value =
-        [...document.getElementById('reciterSelect').options].some(o => o.value === reciter)
-          ? reciter : 'ar.alafasy';
-
-      quranSurahAudioUrl = '';
-      const textRes = await fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani`);
-      const textJson = await textRes.json();
-      let audioJson = null;
-      const reciterSource = quranReciterSources[reciter];
-
-      if (reciterSource) {
-        try {
-          const audioRes = await fetch(`https://api.alquran.cloud/v1/surah/${num}/${reciter}`);
-          const audioData = await audioRes.json();
-          if (audioRes.ok && audioData.code === 200 && audioData.data?.ayahs?.some(a => a.audio)) {
-            audioJson = audioData;
-          } else {
-            quranSurahAudioUrl = `${reciterSource.server}/${String(num).padStart(3, '0')}.mp3`;
-          }
-        } catch {
-          quranSurahAudioUrl = `${reciterSource.server}/${String(num).padStart(3, '0')}.mp3`;
-        }
-      } else {
-        const audioRes = await fetch(`https://api.alquran.cloud/v1/surah/${num}/${reciter}`);
-        audioJson = await audioRes.json();
+      const response = await fetch(
+        `https://api.alquran.cloud/v1/ayah/${num}:1/quran-uthmani`
+      );
+      const json = await response.json();
+      if (!response.ok || json.code !== 200 || !json.data?.page) {
+        throw new Error('تعذر تحديد صفحة بداية السورة');
       }
+      if (requestId === quranPageLoadRequestId) await openQuranPage(json.data.page);
+    } catch {
+      if (requestId === quranPageLoadRequestId) {
+        cont.textContent = 'تعذر تحديد صفحة السورة. تحقق من اتصال الإنترنت وحاول مرة أخرى.';
+      }
+    }
+  }
 
-      quranAyahs = textJson.data.ayahs.map((a, idx) => {
-        let txt = a.text;
-        if (idx === 0 && num !== 1 && txt.startsWith('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ')) {
-          txt = txt.replace('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', '').trim();
-        }
+  async function openQuranPage(pageNumber, options = {}) {
+    const page = Number(pageNumber);
+    if (!Number.isInteger(page) || page < 1 || page > 604) return;
+    const requestId = ++quranPageLoadRequestId;
+    quranPageLoadingNumber = page;
+    const reciterSelect = document.getElementById('reciterSelect');
+    const savedReciter = store.get('quran_reciter', 'ar.alafasy');
+    reciterSelect.value = [...reciterSelect.options].some(option => option.value === savedReciter)
+      ? savedReciter : 'ar.alafasy';
+    document.getElementById('quranListView').classList.add('hidden');
+    document.getElementById('quranReaderView').classList.remove('hidden');
+    document.getElementById('ayahsContainer').style.fontSize = quranFontSize + 'px';
+    document.getElementById('ayahsContainer').textContent = `جاري تحميل الصفحة ${page}...`;
+    stopSurahPlayback();
+    if (followListening) toggleFollowListening();
+    activeAyahIndex = -1;
+    wrongAyahIndex = -1;
+    revealedAyahIndexes = new Set();
+
+    try {
+      const response = await fetch(
+        `https://api.alquran.cloud/v1/page/${page}/quran-uthmani`
+      );
+      const json = await response.json();
+      if (!response.ok || json.code !== 200 || !Array.isArray(json.data?.ayahs) ||
+          json.data.ayahs.length === 0) {
+        throw new Error(`تعذر تحميل الصفحة ${page}`);
+      }
+      if (requestId !== quranPageLoadRequestId) return;
+
+      quranAyahs = json.data.ayahs.map(ayah => {
+        if (ayah.numberInSurah !== 1 || ayah.surah.number === 1 ||
+            ayah.surah.number === 9) return ayah;
+        const words = ayah.text.trim().split(/\s+/);
+        const firstWords = normalizeRecitationWords(words.slice(0, 4).join(' '));
+        if (firstWords !== 'بسم الله الرحمن الرحيم') return ayah;
         return {
-          text: txt,
-          numberInSurah: a.numberInSurah,
-          audio: quranSurahAudioUrl || audioJson?.data?.ayahs?.[idx]?.audio || ''
+          ...ayah,
+          text: words.slice(4).join(' ')
         };
       });
+      quranPageNumber = page;
+      quranPageLoadingNumber = 0;
+      const firstAyah = quranAyahs[0];
+      const lastAyah = quranAyahs[quranAyahs.length - 1];
+      document.getElementById('readerTitle').textContent = firstAyah.surah.name;
+      document.getElementById('quranPageCurrentSurah').textContent =
+        firstAyah.surah.name === lastAyah.surah.name
+          ? firstAyah.surah.name
+          : `${firstAyah.surah.name} - ${lastAyah.surah.name}`;
+      document.getElementById('quranPageCurrentJuz').textContent = `الجزء ${firstAyah.juz}`;
+      document.getElementById('quranPageCurrentNumber').textContent = `صفحة ${page} من 604`;
+      document.getElementById('bismillah').classList.toggle(
+        'hidden',
+        firstAyah.numberInSurah !== 1 || firstAyah.surah.number === 1 ||
+          firstAyah.surah.number === 9
+      );
+      document.getElementById('quranAudioNotice').textContent = '';
+      store.set('last_quran_page', page);
+      store.set('last_surah_num', firstAyah.surah.number);
+      store.set('last_surah_name', firstAyah.surah.name);
+      updateQuranPageButtons();
       renderQuranAyahs();
+      resetQuranPageTurn();
+      applyQuranTheme();
+      checkLastRead();
+      document.getElementById('quranPageInfo').scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+      if (options.autoplay) playAyah(0);
     } catch {
-      cont.innerHTML = 'تعذر تحميل الآيات، تأكد من اتصال الإنترنت.';
+      if (requestId === quranPageLoadRequestId) {
+        quranPageLoadingNumber = 0;
+        document.getElementById('ayahsContainer').textContent =
+          `تعذر تحميل الصفحة ${page}. تحقق من اتصال الإنترنت وحاول مرة أخرى.`;
+        resetQuranPageTurn();
+        updateQuranPageButtons();
+      }
     }
+  }
+
+  function updateQuranPageButtons() {
+    document.querySelectorAll('#quranReaderView .quran-page-navigation button').forEach(button => {
+      const isPrevious = button.getAttribute('onclick').includes('-1');
+      button.disabled = isPrevious ? quranPageNumber <= 1 : quranPageNumber >= 604;
+    });
+  }
+
+  function changeQuranPage(direction) {
+    if (!quranPageNumber) return;
+    openQuranPage(quranPageNumber + direction);
+  }
+
+  function quranTouchStart(event) {
+    const touch = event.changedTouches?.[0];
+    if (!touch) return;
+    if (document.getElementById('quranPageSurface').classList.contains('page-settling')) return;
+    quranTouchGesture = {
+      x: touch.clientX,
+      y: touch.clientY,
+      width: document.getElementById('quranPageSurface').getBoundingClientRect().width ||
+        window.innerWidth || 320,
+      page: quranPageNumber,
+      direction: 0
+    };
+  }
+
+  function quranTouchMove(event) {
+    if (!quranTouchGesture) return;
+    const touch = event.touches?.[0] || event.changedTouches?.[0];
+    if (!touch) return;
+    const differenceX = touch.clientX - quranTouchGesture.x;
+    const differenceY = touch.clientY - quranTouchGesture.y;
+    if (Math.abs(differenceX) < 10 || Math.abs(differenceX) < Math.abs(differenceY)) return;
+
+    const direction = differenceX < 0 ? 1 : -1;
+    if ((direction > 0 && quranTouchGesture.page >= 604) ||
+        (direction < 0 && quranTouchGesture.page <= 1)) {
+      quranTouchGesture.direction = 0;
+      resetQuranPageTurn();
+      return;
+    }
+
+    quranTouchGesture.direction = direction;
+    const progress = Math.min(
+      1,
+      Math.abs(differenceX) / Math.max(1, quranTouchGesture.width)
+    );
+    const surface = document.getElementById('quranPageSurface');
+    surface.classList.toggle('page-turn-next', direction > 0);
+    surface.classList.toggle('page-turn-prev', direction < 0);
+    surface.classList.add('page-dragging');
+    surface.classList.remove('page-settling');
+    surface.style.setProperty('--page-turn-angle', `${-direction * progress * 72}deg`);
+    if (event.cancelable) event.preventDefault();
+  }
+
+  function quranTouchEnd(event) {
+    if (!quranTouchGesture) return;
+    const gesture = quranTouchGesture;
+    quranTouchGesture = null;
+    if (!gesture.direction) return;
+
+    const touch = event.changedTouches?.[0];
+    const distance = touch ? Math.abs(touch.clientX - gesture.x) : 0;
+    const verticalDistance = touch ? Math.abs(touch.clientY - gesture.y) : 0;
+    const threshold = Math.min(72, Math.max(48, gesture.width * 0.2));
+    const surface = document.getElementById('quranPageSurface');
+    surface.classList.remove('page-dragging');
+    surface.classList.add('page-settling');
+
+    if (distance >= threshold && verticalDistance < distance &&
+        quranPageNumber === gesture.page) {
+      surface.style.setProperty('--page-turn-angle', `${-gesture.direction * 82}deg`);
+      setTimeout(() => {
+        if (quranPageNumber === gesture.page) changeQuranPage(gesture.direction);
+        else resetQuranPageTurn();
+      }, 220);
+      return;
+    }
+
+    surface.style.setProperty('--page-turn-angle', '0deg');
+    setTimeout(resetQuranPageTurn, 220);
+  }
+
+  function quranTouchCancel() {
+    quranTouchGesture = null;
+    resetQuranPageTurn();
+  }
+
+  function resetQuranPageTurn() {
+    const surface = document.getElementById('quranPageSurface');
+    if (!surface) return;
+    surface.classList.remove(
+      'page-dragging',
+      'page-settling',
+      'page-turn-next',
+      'page-turn-prev'
+    );
+    surface.style.removeProperty('--page-turn-angle');
+  }
+
+  async function openQuranNavigator() {
+    document.getElementById('quranJumpModal').classList.remove('hidden');
+    document.getElementById('quranJumpMessage').textContent = '';
+    if (surahsData.length === 0) await loadSurahs();
+    if (surahsData.length === 0) {
+      document.getElementById('quranJumpMessage').textContent =
+        'تعذر تحميل فهرس السور. تحقق من الإنترنت وحاول مرة أخرى.';
+      return;
+    }
+    document.getElementById('quranSurahJumpList').innerHTML = surahsData.map(surah =>
+      `<button class="btn" onclick="jumpToSurah(${surah.number})">${surah.number}. ${escapeHtml(surah.name)}</button>`
+    ).join('');
+    document.getElementById('quranJuzJumpList').innerHTML =
+      quranJuzStartPages.map((startPage, index) =>
+        `<button class="btn" onclick="jumpToQuranPage(${startPage})">الجزء ${index + 1}</button>`
+      ).join('');
+  }
+
+  function setQuranNavigatorTab(tab) {
+    const showSurahs = tab === 'surahs';
+    document.getElementById('quranSurahJumpList').classList.toggle('hidden', !showSurahs);
+    document.getElementById('quranJuzJumpList').classList.toggle('hidden', showSurahs);
+    document.getElementById('quranSurahTabButton').classList.toggle('active', showSurahs);
+    document.getElementById('quranJuzTabButton').classList.toggle('active', !showSurahs);
+  }
+
+  function closeQuranNavigator() {
+    document.getElementById('quranJumpModal').classList.add('hidden');
+  }
+
+  function closeQuranNavigatorFromBackdrop(event) {
+    if (event.target === event.currentTarget) closeQuranNavigator();
+  }
+
+  function jumpToQuranPage(pageNumber) {
+    const input = document.getElementById('quranJumpPageInput');
+    const page = Number(pageNumber || input.value);
+    if (!Number.isInteger(page) || page < 1 || page > 604) {
+      document.getElementById('quranJumpMessage').textContent =
+        'أدخل رقم صفحة من 1 إلى 604.';
+      return;
+    }
+    input.value = '';
+    closeQuranNavigator();
+    openQuranPage(page);
+  }
+
+  function jumpToSurah(number) {
+    closeQuranNavigator();
+    const surah = surahsData.find(item => item.number === number);
+    if (surah) openSurah(surah.number, surah.name);
   }
 
   function renderQuranAyahs() {
     const cont = document.getElementById('ayahsContainer');
     const verses = quranAyahs.map((a, idx) => {
-      const isVisible = !hideQuranAyat ||
-        revealedAyahIndexes.has(idx);
+      const isVisible = !hideQuranAyat || revealedAyahIndexes.has(idx);
       const classes = [
         'ayah-text',
         idx === activeAyahIndex ? 'active' : '',
@@ -1312,17 +1718,53 @@
         idx === wrongAyahIndex ? 'wrong' : ''
       ].filter(Boolean).join(' ');
       const text = isVisible
-        ? `${a.text} <span class="ayah-num">﴿${Number(a.numberInSurah).toLocaleString('ar-SA')}﴾</span>`
-        : `<span class="hidden-ayah">مخفي</span> <span class="ayah-num">﴿${Number(a.numberInSurah).toLocaleString('ar-SA')}﴾</span>`;
-      return `<span id="ayah-${idx}" class="${classes}" onclick="playAyah(${idx})">${text}</span>`;
+        ? escapeHtml(a.text)
+        : `<span class="hidden-ayah" aria-label="آية مخفية">${escapeHtml(a.text)}</span>`;
+      const surahStart = idx > 0 && a.numberInSurah === 1 && a.surah.number !== 1 &&
+        a.surah.number !== 9
+        ? '<span class="surah-bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span>'
+        : '';
+      return `${surahStart}<span id="ayah-${a.number}" class="${classes}" onclick="handleQuranAyahClick(${idx})">${text} <span class="ayah-num">﴿${Number(a.numberInSurah).toLocaleString('ar-SA')}﴾</span></span>`;
     }).join(' ');
     cont.innerHTML = `<p>${verses}</p>`;
+  }
+
+  function handleQuranAyahClick(index) {
+    if (hideQuranAyat) {
+      if (!revealedAyahIndexes.has(index)) {
+        revealedAyahIndexes.add(index);
+        renderQuranAyahs();
+      }
+      return;
+    }
+    playAyah(index);
+  }
+
+  function revealNextAyah() {
+    const nextHiddenIndex = quranAyahs.findIndex((ayah, index) =>
+      hideQuranAyat && !revealedAyahIndexes.has(index)
+    );
+    if (nextHiddenIndex < 0) {
+      document.getElementById('followStatus').textContent = hideQuranAyat
+        ? 'كُشفت جميع آيات الصفحة.'
+        : 'فعّل وضع الحفظ أولاً لإخفاء الآيات.';
+      return;
+    }
+    revealedAyahIndexes.add(nextHiddenIndex);
+    document.getElementById('followStatus').textContent = 'تم كشف الآية التالية.';
+    renderQuranAyahs();
+    document.getElementById(`ayah-${quranAyahs[nextHiddenIndex].number}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   function applyQuranTheme() {
     const page = document.querySelector('.quran-page');
     if (!page) return;
     page.classList.toggle('paper', quranTheme === 'paper');
+    document.getElementById('quranPageStage').classList.toggle(
+      'paper',
+      quranTheme === 'paper'
+    );
     const button = document.getElementById('quranThemeBtn');
     if (button) button.textContent = quranTheme === 'paper' ? '🌙 الوضع الليلي' : '📜 ورق المصحف';
   }
@@ -1336,7 +1778,7 @@
   function toggleHideAyat() {
     hideQuranAyat = !hideQuranAyat;
     document.getElementById('hideAyatBtn').textContent =
-      hideQuranAyat ? '👁 إظهار الآيات' : '👁 إخفاء الآيات';
+      hideQuranAyat ? 'إيقاف وضع الحفظ' : '🧠 وضع الحفظ (إخفاء الآيات)';
     document.getElementById('spokenAyahText').classList.toggle(
       'hidden',
       !hideQuranAyat
@@ -1348,45 +1790,107 @@
   function changeReciter() {
     const reciter = document.getElementById('reciterSelect').value;
     store.set('quran_reciter', reciter);
-    if (quranSurahNum) openSurah(quranSurahNum, document.getElementById('readerTitle').textContent);
+    stopSurahPlayback();
+    document.getElementById('quranAudioNotice').textContent = '';
   }
 
   function setActiveAyah(idx) {
     if (activeAyahIndex >= 0) revealedAyahIndexes.add(activeAyahIndex);
     if (activeAyahIndex >= 0) {
-      document.getElementById(`ayah-${activeAyahIndex}`)?.classList.remove('active');
+      const previousAyah = quranAyahs[activeAyahIndex];
+      if (previousAyah) {
+        document.getElementById(`ayah-${previousAyah.number}`)?.classList.remove('active');
+      }
     }
     activeAyahIndex = idx;
     wrongAyahIndex = -1;
     renderQuranAyahs();
-    const ayah = document.getElementById(`ayah-${idx}`);
+    const ayahData = quranAyahs[idx];
+    const ayah = ayahData && document.getElementById(`ayah-${ayahData.number}`);
     if (ayah) {
       ayah.classList.add('active');
       ayah.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('quranPageCurrentSurah').textContent = ayahData.surah.name;
+      document.getElementById('quranPageCurrentJuz').textContent = `الجزء ${ayahData.juz}`;
     }
   }
 
   function playAyah(idx) {
-    if (!quranAyahs[idx]) return;
+    const ayah = quranAyahs[idx];
+    if (!ayah) return;
     setActiveAyah(idx);
     quranPlaybackActive = true;
     document.getElementById('quranPlayBtn').textContent = '⏸ إيقاف';
+    document.getElementById('quranAudioNotice').textContent = '';
     if (quranAudio) quranAudio.pause();
-    quranAudio = new Audio(quranAyahs[idx].audio);
-    quranAudio.onended = () => {
-      if (quranSurahAudioUrl && quranPlaybackActive) {
-        stopSurahPlayback();
-        openNextSurah();
-      } else if (quranPlaybackActive && idx + 1 < quranAyahs.length) {
+    const edition = document.getElementById('reciterSelect').value;
+    if (!quranAyahAudioEditions.has(edition)) {
+      playFullSurahFallback(idx);
+      return;
+    }
+
+    const audio = new Audio(
+      `https://cdn.islamic.network/quran/audio/128/${edition}/${ayah.number}.mp3`
+    );
+    quranAudio = audio;
+    audio.onended = () => {
+      if (quranAudio !== audio || !quranPlaybackActive) return;
+      if (idx + 1 < quranAyahs.length) {
         playAyah(idx + 1);
-      } else if (quranPlaybackActive) {
-        stopSurahPlayback();
-        openNextSurah();
       } else {
         stopSurahPlayback();
+        if (quranPageNumber < 604) {
+          openQuranPage(quranPageNumber + 1, { autoplay: true });
+        }
       }
     };
-    quranAudio.play().catch(() => stopSurahPlayback());
+    audio.onerror = () => {
+      if (quranAudio === audio && quranPlaybackActive) playFullSurahFallback(idx);
+    };
+    audio.play().catch(() => {
+      if (quranAudio === audio && quranPlaybackActive) playFullSurahFallback(idx);
+    });
+  }
+
+  function playFullSurahFallback(idx) {
+    const ayah = quranAyahs[idx];
+    const edition = document.getElementById('reciterSelect').value;
+    const source = quranReciterSources[edition];
+    if (!ayah || !source?.server) {
+      stopSurahPlayback();
+      document.getElementById('quranAudioNotice').textContent =
+        'لا يتوفر صوت لهذا القارئ حالياً.';
+      return;
+    }
+
+    quranPlaybackActive = true;
+    document.getElementById('quranPlayBtn').textContent = '⏸ إيقاف';
+    document.getElementById('quranAudioNotice').textContent =
+      'هذا القارئ متاح بصوت السورة كاملة فقط؛ لا يتوفر تظليل متزامن آية بآية.';
+    const audio = new Audio(`${source.server}/${String(ayah.surah.number).padStart(3, '0')}.mp3`);
+    quranAudio = audio;
+    audio.onended = () => {
+      if (quranAudio !== audio || !quranPlaybackActive) return;
+      const lastAyah = quranAyahs[quranAyahs.length - 1];
+      const pageEndsSurah = lastAyah.surah.number === ayah.surah.number &&
+        lastAyah.numberInSurah === lastAyah.surah.numberOfAyahs;
+      stopSurahPlayback();
+      if (pageEndsSurah && quranPageNumber < 604) {
+        openQuranPage(quranPageNumber + 1, { autoplay: true });
+      }
+    };
+    audio.onerror = () => {
+      if (quranAudio !== audio || !quranPlaybackActive) return;
+      stopSurahPlayback();
+      document.getElementById('quranAudioNotice').textContent =
+        'تعذر تشغيل صوت السورة. جرّب قارئاً آخر أو تحقق من الاتصال.';
+    };
+    audio.play().catch(() => {
+      if (quranAudio !== audio || !quranPlaybackActive) return;
+      stopSurahPlayback();
+      document.getElementById('quranAudioNotice').textContent =
+        'تعذر تشغيل صوت السورة. جرّب قارئاً آخر أو تحقق من الاتصال.';
+    });
   }
 
   function toggleSurahPlayback() {
@@ -1415,6 +1919,8 @@
       document.getElementById('quranReaderView').classList.remove('memorization-mode');
       document.getElementById('spokenAyahText').classList.add('hidden');
       document.getElementById('followBtn').textContent = '🎙️ متابعة';
+      document.getElementById('hideAyatBtn').textContent =
+        hideQuranAyat ? 'إيقاف وضع الحفظ' : '🧠 وضع الحفظ (إخفاء الآيات)';
       document.getElementById('followStatus').textContent = 'تم إيقاف المتابعة';
       return;
     }
@@ -1437,7 +1943,7 @@
     spokenAyahText = '';
     document.body.classList.add('memorizing');
     document.getElementById('quranReaderView').classList.add('memorization-mode');
-    document.getElementById('hideAyatBtn').textContent = '👁 إظهار الآيات';
+    document.getElementById('hideAyatBtn').textContent = 'إيقاف وضع الحفظ';
     const spokenBox = document.getElementById('spokenAyahText');
     spokenBox.textContent = '';
     spokenBox.classList.remove('hidden', 'wrong');
@@ -1525,20 +2031,14 @@
   }
 
   function openNextSurah() {
-    if (!quranSurahNum || !surahsData.length) return;
-    const currentIndex = surahsData.findIndex(s => s.number === quranSurahNum);
-    if (currentIndex >= 0 && currentIndex + 1 < surahsData.length) {
-      const next = surahsData[currentIndex + 1];
-      setTimeout(() => openSurah(next.number, next.name), 350);
-    }
+    if (quranPageNumber >= 604) return;
+    setTimeout(() => openQuranPage(quranPageNumber + 1), 350);
   }
 
   function closeSurah() {
     stopSurahPlayback();
     if (followListening) toggleFollowListening();
-    document.getElementById('quranReaderView').classList.add('hidden');
-    document.getElementById('quranListView').classList.remove('hidden');
-    checkLastRead();
+    showQuranMushaf();
   }
 
   function changeFont(delta) {
@@ -1548,16 +2048,31 @@
   }
 
   function checkLastRead() {
-    const num = store.get('last_surah_num', '');
+    const page = Number(store.get('last_quran_page', ''));
     const name = store.get('last_surah_name', '');
-    if (num && name) {
+    if (Number.isInteger(page) && page >= 1 && page <= 604) {
       document.getElementById('lastReadBox').classList.remove('hidden');
-      document.getElementById('lastReadName').textContent = name;
+      document.getElementById('lastReadName').textContent =
+        `صفحة ${page}${name ? ` · سورة ${name}` : ''}`;
+    } else {
+      const lastSurahName = store.get('last_surah_name', '');
+      if (lastSurahName) {
+        document.getElementById('lastReadBox').classList.remove('hidden');
+        document.getElementById('lastReadName').textContent = `سورة ${lastSurahName}`;
+      }
     }
   }
 
   function openLastSurah() {
-    openSurah(parseInt(store.get('last_surah_num', '1'), 10), store.get('last_surah_name', 'سورة الفاتحة'));
+    const lastPage = Number(store.get('last_quran_page', ''));
+    if (Number.isInteger(lastPage) && lastPage >= 1 && lastPage <= 604) {
+      openQuranPage(lastPage);
+      return;
+    }
+    openSurah(
+      parseInt(store.get('last_surah_num', '1'), 10),
+      store.get('last_surah_name', 'سورة الفاتحة')
+    );
   }
 
   // ===== 7. اختبار الحفظ والتقييم =====
