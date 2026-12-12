@@ -684,56 +684,6 @@
     }
     .nav-btn.active { color: var(--gold); font-weight: bold; }
     .nav-icon { font-size: 19px; }
-
-
-    /* بطاقة القبلة والتنبيهات */
-    .qibla-card {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-top: 12px;
-      padding: 12px;
-      border-radius: 14px;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-    }
-    .qibla-compass {
-      width: 78px;
-      height: 78px;
-      flex-shrink: 0;
-      border-radius: 50%;
-      border: 2px solid var(--gold);
-      background: radial-gradient(circle, #0f4c3a, #07291e);
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .qibla-compass-ring {
-      position: absolute;
-      inset: 0;
-      transition: transform 0.2s ease-out;
-    }
-    .qibla-needle {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: flex-start;
-      justify-content: center;
-      padding-top: 5px;
-      font-size: 18px;
-      transition: transform 0.25s ease-out;
-    }
-    .qibla-n {
-      position: absolute;
-      top: 3px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 9px;
-      color: var(--muted);
-      font-weight: 700;
-    }
     .tafsir-sheet {
       position: fixed;
       inset: 0;
@@ -863,20 +813,6 @@
 
       <button class="btn btn-gold" style="width:100%; margin-top:10px;" onclick="downloadPrayerCalendar()">🔔 تفعيل إشعار قبل الأذان بـ 5 دقائق (التقويم)</button>
       <div id="prayerNotifyStatus" style="font-size:12px; color:var(--muted); text-align:center; margin-top:6px;"></div>
-
-      <div class="qibla-card" id="qiblaCard">
-        <div style="flex:1; min-width:0;">
-          <div style="font-weight:700; color:var(--gold); font-size:15px;">🧭 اتجاه القبلة</div>
-          <div id="qiblaDirectionText" style="font-size:13px; color:var(--text); margin-top:4px;">جاري حساب الاتجاه للمدينة المختارة...</div>
-          <button id="qiblaLiveBtn" class="btn" style="margin-top:8px; padding:6px 10px; font-size:12px;" onclick="enableQiblaCompass()">تفعيل البوصلة الحية</button>
-        </div>
-        <div class="qibla-compass" aria-label="بوصلة اتجاه القبلة">
-          <div id="qiblaCompassRing" class="qibla-compass-ring">
-            <span class="qibla-n">ش</span>
-            <div id="qiblaNeedle" class="qibla-needle">🕋</div>
-          </div>
-        </div>
-      </div>
     </div>
   </section>
 
@@ -1487,73 +1423,13 @@
       document.getElementById('prayersList').innerHTML = '<p style="text-align:center; color:#ef4444;">تعذر جلب المواقيت.</p>';
     }
   }
-
-  let currentCoords = { lat: 21.4858, lon: 39.1925 };
-  let qiblaAngle = 0;
   let lastNotified5MinKey = '';
 
   function applyPrayerData(d) {
     prayerTimings = d.timings;
-    if (d.meta && typeof d.meta.latitude === 'number' && typeof d.meta.longitude === 'number') {
-      currentCoords = { lat: d.meta.latitude, lon: d.meta.longitude };
-      updateQiblaFromCoords(currentCoords.lat, currentCoords.lon);
-    }
     const h = d.date.hijri;
     document.getElementById('hijriDate').textContent = `${h.weekday.ar}، ${h.day} ${h.month.ar} ${h.year} هـ`;
     renderPrayers();
-  }
-
-  function updateQiblaFromCoords(lat, lon) {
-    const kaabaLat = 21.422487 * Math.PI / 180;
-    const kaabaLon = 39.826206 * Math.PI / 180;
-    const userLat = lat * Math.PI / 180;
-    const userLon = lon * Math.PI / 180;
-    const dLon = kaabaLon - userLon;
-    const y = Math.sin(dLon);
-    const x = Math.cos(userLat) * Math.tan(kaabaLat) - Math.sin(userLat) * Math.cos(dLon);
-    let deg = Math.atan2(y, x) * 180 / Math.PI;
-    deg = (deg + 360) % 360;
-    qiblaAngle = Math.round(deg);
-
-    const dirs = ['الشمال', 'شمال شرق', 'الشرق', 'جنوب شرق', 'الجنوب', 'جنوب غرب', 'الغرب', 'شمال غرب'];
-    const dirName = dirs[Math.round(deg / 45) % 8];
-    const cityLabel = document.getElementById('locationLabel').textContent;
-    document.getElementById('qiblaDirectionText').textContent =
-      `زاوية القبلة في ${cityLabel}: ${qiblaAngle}° (${dirName})`;
-    const needle = document.getElementById('qiblaNeedle');
-    if (needle) needle.style.transform = `rotate(${qiblaAngle}deg)`;
-  }
-
-  function handleCompassOrientation(event) {
-    let heading = null;
-    if (typeof event.webkitCompassHeading === 'number') {
-      heading = event.webkitCompassHeading;
-    } else if (event.absolute && typeof event.alpha === 'number') {
-      heading = 360 - event.alpha;
-    }
-    if (heading === null || Number.isNaN(heading)) return;
-    const ring = document.getElementById('qiblaCompassRing');
-    if (ring) ring.style.transform = `rotate(${-heading}deg)`;
-  }
-
-  async function enableQiblaCompass() {
-    const btn = document.getElementById('qiblaLiveBtn');
-    try {
-      if (typeof DeviceOrientationEvent !== 'undefined' &&
-          typeof DeviceOrientationEvent.requestPermission === 'function') {
-        const perm = await DeviceOrientationEvent.requestPermission();
-        if (perm !== 'granted') {
-          btn.textContent = 'تم رفض إذن البوصلة';
-          return;
-        }
-      }
-      window.addEventListener('deviceorientationabsolute', handleCompassOrientation, true);
-      window.addEventListener('deviceorientation', handleCompassOrientation, true);
-      btn.textContent = 'البوصلة الحية مفعّلة ✓';
-      btn.disabled = true;
-    } catch {
-      btn.textContent = 'استخدم الزاوية الظاهرة أعلاه';
-    }
   }
 
   function checkFiveMinutePrayerAlert(nextPrayer, secondsUntilNextPrayer) {
