@@ -161,6 +161,23 @@
       box-shadow: inset 3px 0 #ef4444;
     }
     .follow-listening { color: var(--gold); font-size: 12px; margin: 4px 0 8px; min-height: 18px; }
+    .spoken-ayah {
+      min-height: 30px;
+      margin: 8px 0 0;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #07291e;
+      color: #fef3c7;
+      line-height: 1.8;
+      text-align: center;
+    }
+    .spoken-ayah.wrong { color: #fecaca; background: #7f1d1d55; }
+    .memorization-mode .quran-controls { display: none; }
+    .memorization-mode #bismillah { display: none; }
+    body.memorizing .header,
+    body.memorizing .bottom-nav,
+    body.memorizing .quran-controls,
+    body.memorizing #followStatus { display: none; }
     .hidden-ayah {
       display: inline-block;
       min-width: 52px;
@@ -397,6 +414,7 @@
       <div class="card">
         <div id="bismillah" style="text-align:center; color:var(--gold); font-size:20px; margin-bottom:12px;">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div id="ayahsContainer" class="quran-reader" style="font-size:22px;"></div>
+        <div id="spokenAyahText" class="spoken-ayah hidden"></div>
       </div>
     </div>
   </section>
@@ -835,6 +853,7 @@
   let followHeardText = '';
   let revealedAyahIndexes = new Set();
   let wrongAyahIndex = -1;
+  let spokenAyahText = '';
 
   const quranReciterSources = {
     'ar.alafasy': {
@@ -948,7 +967,9 @@
           const catalog = await catalogRes.json();
           const reciterData = catalog.reciters?.find(r => Number(r.id) === 22);
           const moshaf = reciterData?.moshaf?.[0];
-          if (moshaf?.server) {
+          const correctName = `${reciterData?.name || ''} ${reciterData?.englishName || ''}`;
+          if (moshaf?.server &&
+              /يوسف|Yousef|Soqair|Sogair|Souqair/i.test(correctName)) {
             quranSurahAudioUrl =
               `${moshaf.server.replace(/\/$/, '')}/${String(num).padStart(3, '0')}.mp3`;
           }
@@ -981,7 +1002,6 @@
     const cont = document.getElementById('ayahsContainer');
     cont.innerHTML = quranAyahs.map((a, idx) => {
       const isVisible = !hideQuranAyat ||
-        idx === activeAyahIndex ||
         revealedAyahIndexes.has(idx);
       const classes = [
         'ayah-text',
@@ -1000,6 +1020,10 @@
     hideQuranAyat = !hideQuranAyat;
     document.getElementById('hideAyatBtn').textContent =
       hideQuranAyat ? '👁 إظهار الآيات' : '👁 إخفاء الآيات';
+    document.getElementById('spokenAyahText').classList.toggle(
+      'hidden',
+      !hideQuranAyat
+    );
     renderQuranAyahs();
     if (activeAyahIndex >= 0) setActiveAyah(activeAyahIndex);
   }
@@ -1067,6 +1091,9 @@
     if (followListening) {
       followListening = false;
       if (followRecognition) followRecognition.stop();
+      document.body.classList.remove('memorizing');
+      document.getElementById('quranReaderView').classList.remove('memorization-mode');
+      document.getElementById('spokenAyahText').classList.add('hidden');
       document.getElementById('followBtn').textContent = '🎙️ متابعة';
       document.getElementById('followStatus').textContent = 'تم إيقاف المتابعة';
       return;
@@ -1085,20 +1112,35 @@
     followRecognition.interimResults = true;
     followListening = true;
     followHeardText = '';
+    hideQuranAyat = true;
+    spokenAyahText = '';
+    document.body.classList.add('memorizing');
+    document.getElementById('quranReaderView').classList.add('memorization-mode');
+    document.getElementById('hideAyatBtn').textContent = '👁 إظهار الآيات';
+    const spokenBox = document.getElementById('spokenAyahText');
+    spokenBox.textContent = '';
+    spokenBox.classList.remove('hidden', 'wrong');
+    renderQuranAyahs();
     if (quranAyahs.length) setActiveAyah(0);
     document.getElementById('followBtn').textContent = '⏹ إيقاف';
 
     followRecognition.onresult = event => {
       let heard = '';
+      let finalHeard = '';
       for (let i = event.resultIndex; i < event.results.length; i++) {
         heard += event.results[i][0].transcript + ' ';
         if (event.results[i].isFinal) {
-          followHeardText += event.results[i][0].transcript + ' ';
+          finalHeard += event.results[i][0].transcript + ' ';
         }
       }
-      const combined = (followHeardText + heard).trim();
-      document.getElementById('followStatus').textContent = combined ? `سمعت: ${combined}` : '';
-      followBestAyah(combined);
+      spokenAyahText = (followHeardText + heard).trim();
+      const spokenBox = document.getElementById('spokenAyahText');
+      spokenBox.textContent = spokenAyahText;
+      spokenBox.classList.remove('wrong');
+      if (finalHeard.trim()) {
+        followHeardText += finalHeard;
+        followBestAyah(followHeardText.trim());
+      }
     };
     followRecognition.onerror = () => {
       document.getElementById('followStatus').textContent =
@@ -1110,6 +1152,23 @@
       }
     };
     followRecognition.start();
+  }
+
+  function playMistakeTone() {
+    if (navigator.vibrate) navigator.vibrate([80, 40, 80]);
+    try {
+      const context = new (window.AudioContext || window.webkitAudioContext)();
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = 'square';
+      oscillator.frequency.value = 180;
+      gain.gain.setValueAtTime(0.08, context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.18);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start();
+      oscillator.stop(context.currentTime + 0.18);
+    } catch {}
   }
 
   function followBestAyah(heard) {
@@ -1136,12 +1195,13 @@
     const score = matchedWords / ayahWords.length;
     if (score >= 0.58) {
       followHeardText = '';
+      spokenAyahText = '';
+      const spokenBox = document.getElementById('spokenAyahText');
+      spokenBox.textContent = '';
+      spokenBox.classList.remove('wrong');
       if (idx + 1 < quranAyahs.length) {
         setActiveAyah(idx + 1);
-        document.getElementById('followStatus').textContent =
-          `تابع الآية ${quranAyahs[idx + 1].numberInSurah}`;
       } else {
-        document.getElementById('followStatus').textContent = 'أتممت السورة';
         revealedAyahIndexes.add(idx);
         wrongAyahIndex = -1;
         renderQuranAyahs();
@@ -1150,8 +1210,9 @@
       }
     } else if (spoken.length >= 3) {
       wrongAyahIndex = idx;
-      document.getElementById('followStatus').textContent =
-        `الآية ${quranAyahs[idx].numberInSurah}: اقرأ مرة أخرى`;
+      const spokenBox = document.getElementById('spokenAyahText');
+      spokenBox.classList.add('wrong');
+      playMistakeTone();
       renderQuranAyahs();
     }
   }
