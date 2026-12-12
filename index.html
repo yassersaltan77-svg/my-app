@@ -1455,6 +1455,14 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
+  const exactCityCoords = {
+    'Palestine|Jerusalem': [31.7683, 35.2137],
+    'Palestine|Gaza': [31.5017, 34.4668],
+    'Palestine|Ramallah': [31.9038, 35.2034],
+    'Palestine|Nablus': [32.2211, 35.2544],
+    'Palestine|Hebron': [31.5326, 35.0998]
+  };
+
   async function fetchPrayersByCity(city, country = 'Saudi Arabia', silent = false) {
     const listEl = document.getElementById('prayersList');
     if (!silent) listEl.innerHTML = '<p style="text-align:center; color:var(--muted);">جاري التحديث...</p>';
@@ -1462,9 +1470,12 @@
     try {
       const methodId = countryCalculationMethods[country];
       const methodParam = methodId ? `&method=${methodId}` : '';
-      const url = country
-        ? `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}${methodParam}`
-        : `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(city)}&country=`;
+      const coords = exactCityCoords[`${country}|${city}`];
+      const url = coords
+        ? `https://api.aladhan.com/v1/timings?latitude=${coords[0]}&longitude=${coords[1]}${methodParam}`
+        : (country
+          ? `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}${methodParam}`
+          : `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(city)}&country=`);
       const res = await fetch(url);
       const json = await res.json();
       if (json && json.data) applyPrayerData(json.data);
