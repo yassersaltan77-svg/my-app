@@ -1,4 +1,4 @@
-const CACHE_NAME = 'moeen-v8';
+const CACHE_NAME = 'moeen-v9';
 const APP_URL = './';
 
 self.addEventListener('install', event => {
