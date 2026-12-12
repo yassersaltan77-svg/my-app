@@ -179,6 +179,23 @@
       border-bottom: 1px solid var(--border);
       font-size: 13px;
     }
+    .audio-recited-ayah {
+      display: block;
+      color: #86efac;
+      background: #145c4433;
+      border-radius: 8px;
+      padding: 5px 8px;
+      margin: 6px 0;
+      line-height: 1.9;
+    }
+    .audio-current-ayah {
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-top: 8px;
+      line-height: 2;
+      font-size: 20px;
+    }
     .quran-controls {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto auto;
@@ -507,6 +524,11 @@
 
   <!-- 7. اختبار الحفظ -->
   <section id="sec-quiz" class="hidden">
+    <div class="tabs-inline" aria-label="نوع الاختبار">
+      <button id="memoryQuizModeButton" class="pill active" onclick="showQuizMode('memory')">اختبار الحفظ</button>
+      <button id="audioQuizModeButton" class="pill" onclick="showQuizMode('audio')">اختبار التسميع الصوتي 🎙️</button>
+    </div>
+    <div id="memoryQuizView">
     <div id="quizSetupView">
       <div class="card hero-prayer">
         <div class="next-name">🧠 اختبار الحفظ والتقييم الشامل</div>
@@ -576,6 +598,79 @@
         <div id="quizResultErrors"></div>
       </div>
       <button class="btn btn-gold" style="width:100%;" onclick="resetMemoryQuiz()">اختبار جديد</button>
+    </div>
+    </div>
+
+    <div id="audioQuizView" class="hidden">
+      <div id="audioQuizSetupView">
+        <div class="card hero-prayer">
+          <div class="next-name">🎙️ اختبار التسميع الصوتي</div>
+          <div style="font-size:13px; color:var(--muted); margin-top:6px;">
+            اختر نطاق السور وعدد مواضع التسميع، ثم سمّع الآيات التالية لكل آية بداية.
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <label style="font-size:13px; color:var(--muted);">من سورة
+              <select id="audioSurahFrom"></select>
+            </label>
+            <label style="font-size:13px; color:var(--muted);">إلى سورة
+              <select id="audioSurahTo"></select>
+            </label>
+          </div>
+
+          <div style="font-size:13px; color:var(--muted); margin:12px 0 7px;">عدد مواضع التسميع</div>
+          <div class="tabs-inline" id="audioPositionPills">
+            <button type="button" class="pill active" onclick="setAudioPositionCount(3, this)">3</button>
+            <button type="button" class="pill" onclick="setAudioPositionCount(5, this)">5</button>
+            <button type="button" class="pill" onclick="setAudioPositionCount(10, this)">10</button>
+          </div>
+          <label for="audioPositionCount" style="display:block; font-size:13px; color:var(--muted);">أو رقم مخصص</label>
+          <input id="audioPositionCount" type="number" min="1" max="50" inputmode="numeric" placeholder="مثال: 7" oninput="clearAudioPositionPreset()">
+
+          <label for="audioVersesPerPosition" style="display:block; font-size:13px; color:var(--muted); margin-top:10px;">
+            عدد الآيات بعد آية البداية في كل موضع
+          </label>
+          <input id="audioVersesPerPosition" type="number" min="1" max="50" value="4" inputmode="numeric">
+          <button class="btn btn-gold" style="width:100%; margin-top:10px;" onclick="startAudioRecitationQuiz()">إعداد مواضع التسميع</button>
+          <div id="audioQuizSetupMessage" class="follow-listening" role="status"></div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin:0 0 8px; color:var(--gold); font-size:17px;">سجل التسميع الصوتي</h2>
+          <div id="audioQuizHistory">لا توجد اختبارات سابقة</div>
+        </div>
+      </div>
+
+      <div id="audioQuizSessionView" class="hidden">
+        <div class="card">
+          <div id="audioPositionLabel" style="color:var(--gold); font-weight:700;"></div>
+          <div id="audioPositionProgress" style="font-size:13px; color:var(--muted); margin-top:4px;"></div>
+          <div style="margin-top:12px; font-size:13px; color:var(--muted);">آية البداية</div>
+          <div id="audioStartingAyah" class="audio-current-ayah"></div>
+          <div id="audioAcceptedAyahs"></div>
+          <div style="margin-top:12px; font-size:13px; color:var(--muted);">الآية التالية للتسميع</div>
+          <div id="audioCurrentAyah" class="audio-current-ayah hidden"></div>
+          <div id="audioRecitationStatus" class="follow-listening" role="status">ابدأ التسميع عند الاستعداد.</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+            <button id="audioMicButton" class="btn btn-gold" onclick="toggleAudioRecognition()">ابدأ التسميع بالمايك 🎙️</button>
+            <button id="audioHintButton" class="btn" onclick="revealAudioAyah()">إظهار تلميح / كشف الآية</button>
+          </div>
+          <button class="btn" style="width:100%; margin-top:8px;" onclick="skipAudioPosition()">الموضع التالي</button>
+          <div id="audioScoreProgress" style="font-size:13px; color:var(--muted); margin-top:10px; text-align:center;"></div>
+        </div>
+      </div>
+
+      <div id="audioQuizResultView" class="hidden">
+        <div class="card hero-prayer">
+          <div class="next-name">نتيجة اختبار التسميع</div>
+          <div id="audioQuizResultPercent" class="countdown"></div>
+          <div id="audioQuizResultGrade"></div>
+          <div id="audioQuizResultScore" style="font-size:13px; color:var(--muted); margin-top:6px;"></div>
+        </div>
+        <button class="btn btn-gold" style="width:100%;" onclick="resetAudioRecitationQuiz()">اختبار جديد</button>
+      </div>
     </div>
   </section>
 
@@ -670,6 +765,7 @@
   };
 
   function switchTab(tab, btn) {
+    if (tab !== 'quiz' && audioRecognitionActive) stopAudioRecognition();
     ['prayer', 'adhkar', 'quran', 'ramadan', 'tasbih', 'hifz', 'quiz'].forEach(t => {
       document.getElementById('sec-' + t).classList.toggle('hidden', t !== tab);
     });
@@ -1438,6 +1534,7 @@
   let quizPresetCount = 10;
   let memoryQuiz = null;
   let quizSelectionsReady = false;
+  let surahIndexPromise = null;
 
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, char => ({
@@ -1445,18 +1542,28 @@
     })[char]);
   }
 
-  async function initMemoryQuiz() {
-    if (surahsData.length === 0) {
-      try {
-        const res = await fetch('https://api.alquran.cloud/v1/surah');
-        const json = await res.json();
-        if (!res.ok || json.code !== 200) throw new Error('تعذر تحميل فهرس السور');
+  async function ensureSurahIndex() {
+    if (surahsData.length) return true;
+    if (!surahIndexPromise) {
+      surahIndexPromise = (async () => {
+        const response = await fetch('https://api.alquran.cloud/v1/surah');
+        const json = await response.json();
+        if (!response.ok || json.code !== 200 || !Array.isArray(json.data)) {
+          throw new Error('تعذر تحميل فهرس السور');
+        }
         surahsData = json.data;
-      } catch {
-        document.getElementById('quizSetupMessage').textContent =
-          'تعذر تحميل السور. تحقق من اتصال الإنترنت ثم أعد فتح الاختبار.';
-        return;
-      }
+      })().then(() => true).catch(() => false).finally(() => {
+        surahIndexPromise = null;
+      });
+    }
+    return surahIndexPromise;
+  }
+
+  async function initMemoryQuiz() {
+    if (!await ensureSurahIndex()) {
+      document.getElementById('quizSetupMessage').textContent =
+        'تعذر تحميل السور. تحقق من اتصال الإنترنت ثم أعد فتح الاختبار.';
+      return;
     }
 
     if (!quizSelectionsReady) {
@@ -1469,6 +1576,16 @@
       quizSelectionsReady = true;
     }
     renderQuizHistory();
+  }
+
+  function showQuizMode(mode) {
+    const showAudio = mode === 'audio';
+    document.getElementById('memoryQuizView').classList.toggle('hidden', showAudio);
+    document.getElementById('audioQuizView').classList.toggle('hidden', !showAudio);
+    document.getElementById('memoryQuizModeButton').classList.toggle('active', !showAudio);
+    document.getElementById('audioQuizModeButton').classList.toggle('active', showAudio);
+    if (!showAudio && audioRecognitionActive) stopAudioRecognition();
+    if (showAudio) initAudioRecitationQuiz();
   }
 
   function toggleQuizScope() {
@@ -1755,6 +1872,427 @@
     document.getElementById('quizQuestionView').classList.add('hidden');
     document.getElementById('quizSetupView').classList.remove('hidden');
     renderQuizHistory();
+  }
+
+  // ===== اختبار التسميع الصوتي =====
+  let audioPositionPreset = 3;
+  let audioQuizSelectionsReady = false;
+  let audioRecitation = null;
+  let audioRecognition = null;
+  let audioRecognitionActive = false;
+  let audioSpeechResultStartIndex = 0;
+  let audioSpeechResultCount = 0;
+  let audioRecitationSequence = 0;
+
+  async function initAudioRecitationQuiz() {
+    const message = document.getElementById('audioQuizSetupMessage');
+    if (!await ensureSurahIndex()) {
+      message.textContent = 'تعذر تحميل السور. تحقق من اتصال الإنترنت ثم حاول مرة أخرى.';
+      return;
+    }
+    if (!audioQuizSelectionsReady) {
+      const options = surahsData.map(surah =>
+        `<option value="${surah.number}">${surah.number}. ${escapeHtml(surah.name)}</option>`
+      ).join('');
+      document.getElementById('audioSurahFrom').innerHTML = options;
+      document.getElementById('audioSurahTo').innerHTML = options;
+      document.getElementById('audioSurahTo').value =
+        String(surahsData[surahsData.length - 1].number);
+      audioQuizSelectionsReady = true;
+    }
+    renderAudioQuizHistory();
+  }
+
+  function setAudioPositionCount(count, button) {
+    audioPositionPreset = count;
+    document.getElementById('audioPositionCount').value = '';
+    document.querySelectorAll('#audioPositionPills .pill').forEach(pill => pill.classList.remove('active'));
+    button.classList.add('active');
+  }
+
+  function clearAudioPositionPreset() {
+    document.querySelectorAll('#audioPositionPills .pill').forEach(pill => pill.classList.remove('active'));
+  }
+
+  async function startAudioRecitationQuiz() {
+    const message = document.getElementById('audioQuizSetupMessage');
+    const countField = document.getElementById('audioPositionCount');
+    const positionCount = countField.value.trim() ? Number(countField.value) : audioPositionPreset;
+    const versesPerPosition = Number(document.getElementById('audioVersesPerPosition').value);
+    const from = Number(document.getElementById('audioSurahFrom').value);
+    const to = Number(document.getElementById('audioSurahTo').value);
+    message.textContent = '';
+
+    if (!Number.isInteger(positionCount) || positionCount < 1 || positionCount > 50) {
+      message.textContent = 'اختر عدداً صحيحاً من 1 إلى 50 موضعاً.';
+      return;
+    }
+    if (!Number.isInteger(versesPerPosition) || versesPerPosition < 1 || versesPerPosition > 50) {
+      message.textContent = 'اختر من 1 إلى 50 آية لكل موضع.';
+      return;
+    }
+    if (!from || !to || from > to) {
+      message.textContent = 'اختر نطاقاً صحيحاً يبدأ من سورة قبل سورة النهاية أو عندها.';
+      return;
+    }
+
+    const button = document.querySelector('#audioQuizSetupView .btn-gold');
+    button.disabled = true;
+    message.textContent = 'جاري جلب الآيات وتجهيز مواضع عشوائية...';
+    try {
+      const surahs = surahsData.filter(surah => surah.number >= from && surah.number <= to);
+      const ayahsBySurah = [];
+      for (let offset = 0; offset < surahs.length; offset += 6) {
+        const batch = surahs.slice(offset, offset + 6);
+        const responses = await Promise.all(batch.map(async surah => {
+          const response = await fetch(
+            `https://api.alquran.cloud/v1/surah/${surah.number}/quran-uthmani`
+          );
+          const json = await response.json();
+          if (!response.ok || json.code !== 200 || !Array.isArray(json.data?.ayahs)) {
+            throw new Error(`تعذر جلب آيات سورة ${surah.name}`);
+          }
+          return {
+            surah,
+            ayahs: json.data.ayahs.filter(ayah => ayah.text)
+          };
+        }));
+        ayahsBySurah.push(...responses);
+      }
+
+      const positionPool = [];
+      ayahsBySurah.forEach(({ surah, ayahs }) => {
+        for (let startIndex = 0; startIndex + versesPerPosition < ayahs.length; startIndex++) {
+          positionPool.push({
+            surahName: surah.name,
+            surahNumber: surah.number,
+            startingAyah: ayahs[startIndex],
+            targetAyahs: ayahs.slice(startIndex + 1, startIndex + versesPerPosition + 1)
+          });
+        }
+      });
+
+      if (positionPool.length < positionCount) {
+        message.textContent =
+          `هذا النطاق يتيح ${positionPool.length} موضعاً فقط بهذا العدد من الآيات. وسّع النطاق أو قلّل عدد الآيات.`;
+        return;
+      }
+
+      audioRecitation = {
+        id: ++audioRecitationSequence,
+        positions: shuffleItems(positionPool).slice(0, positionCount),
+        positionIndex: 0,
+        targetIndex: 0,
+        successfulWithoutHint: 0,
+        matchedAyahs: 0,
+        revealedAyahs: 0,
+        acceptedAyahs: [],
+        revealedCurrent: false,
+        hintedCurrent: false,
+        advancing: false,
+        totalAyahs: positionCount * versesPerPosition
+      };
+      document.getElementById('audioQuizSetupView').classList.add('hidden');
+      document.getElementById('audioQuizResultView').classList.add('hidden');
+      document.getElementById('audioQuizSessionView').classList.remove('hidden');
+      document.getElementById('audioRecitationStatus').textContent = 'ابدأ التسميع عند الاستعداد.';
+      audioSpeechResultStartIndex = 0;
+      audioSpeechResultCount = 0;
+      renderAudioRecitationPosition();
+    } catch {
+      message.textContent = 'تعذر جلب الآيات. تحقق من اتصال الإنترنت ثم حاول مرة أخرى.';
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function renderAudioRecitationPosition() {
+    if (!audioRecitation || audioRecitation.positionIndex >= audioRecitation.positions.length) return;
+    const position = audioRecitation.positions[audioRecitation.positionIndex];
+    const target = position.targetAyahs[audioRecitation.targetIndex];
+    document.getElementById('audioPositionLabel').textContent =
+      `الموضع ${audioRecitation.positionIndex + 1} من ${audioRecitation.positions.length} · سورة ${position.surahName}`;
+    document.getElementById('audioPositionProgress').textContent =
+      `آية البداية: ${Number(position.startingAyah.numberInSurah).toLocaleString('ar-SA')} · الآية ${audioRecitation.targetIndex + 1} من ${position.targetAyahs.length}`;
+    document.getElementById('audioStartingAyah').innerHTML =
+      `${escapeHtml(position.startingAyah.text)} <span class="ayah-num">﴿${Number(position.startingAyah.numberInSurah).toLocaleString('ar-SA')}﴾</span>`;
+    document.getElementById('audioAcceptedAyahs').innerHTML = audioRecitation.acceptedAyahs.map(item =>
+      `<div class="audio-recited-ayah">${escapeHtml(item.ayah.text)} <span class="ayah-num">﴿${Number(item.ayah.numberInSurah).toLocaleString('ar-SA')}﴾</span>${item.withoutHint ? ' ✓' : ' · بمساعدة التلميح'}</div>`
+    ).join('');
+
+    const currentAyah = document.getElementById('audioCurrentAyah');
+    currentAyah.classList.toggle('hidden', !audioRecitation.revealedCurrent);
+    currentAyah.innerHTML = audioRecitation.revealedCurrent
+      ? `${escapeHtml(target.text)} <span class="ayah-num">﴿${Number(target.numberInSurah).toLocaleString('ar-SA')}﴾</span>`
+      : '';
+    document.getElementById('audioHintButton').textContent =
+      audioRecitation.revealedCurrent ? 'الآية التالية' : 'إظهار تلميح / كشف الآية';
+    document.getElementById('audioMicButton').textContent =
+      audioRecognitionActive ? 'إيقاف المايك' : 'ابدأ التسميع بالمايك 🎙️';
+    document.getElementById('audioScoreProgress').textContent =
+      `نجاح دون تلميح: ${audioRecitation.successfulWithoutHint} من ${audioRecitation.totalAyahs} آية`;
+  }
+
+  function normalizeRecitationText(text) {
+    return text.toLowerCase()
+      .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+      .replace(/\u0640/g, '')
+      .replace(/[أإآٱؤئء]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+  }
+
+  function recitationMatchRatio(spokenText, expectedText) {
+    const spoken = normalizeRecitationText(spokenText);
+    const expected = normalizeRecitationText(expectedText);
+    if (!spoken.length || !expected.length) return 0;
+    let previous = new Array(expected.length + 1).fill(0);
+    for (const spokenWord of spoken) {
+      const current = new Array(expected.length + 1).fill(0);
+      for (let i = 1; i <= expected.length; i++) {
+        current[i] = spokenWord === expected[i - 1]
+          ? previous[i - 1] + 1
+          : Math.max(previous[i], current[i - 1]);
+      }
+      previous = current;
+    }
+    return previous[expected.length] / expected.length;
+  }
+
+  function toggleAudioRecognition() {
+    if (!audioRecitation) return;
+    if (audioRecognitionActive) {
+      stopAudioRecognition();
+      document.getElementById('audioRecitationStatus').textContent = 'تم إيقاف المايك. يمكنك المتابعة بالتلميح.';
+      return;
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      document.getElementById('audioRecitationStatus').textContent =
+        'التعرّف الصوتي غير مدعوم في هذا المتصفح. استخدم التلميح أو انتقل للموضع التالي.';
+      return;
+    }
+    if (!window.isSecureContext) {
+      document.getElementById('audioRecitationStatus').textContent =
+        'يلزم فتح التطبيق عبر اتصال آمن HTTPS لاستخدام المايك.';
+      return;
+    }
+
+    let recognition;
+    try {
+      recognition = new SpeechRecognition();
+    } catch {
+      document.getElementById('audioRecitationStatus').textContent =
+        'تعذر تهيئة المايك في هذا المتصفح. يمكنك استخدام التلميح أو الانتقال للموضع التالي.';
+      return;
+    }
+    const runId = audioRecitation.id;
+    recognition.lang = 'ar-SA';
+    recognition.interimResults = true;
+    recognition.continuous = true;
+    recognition.onresult = event => {
+      if (!audioRecognitionActive || !audioRecitation || audioRecitation.id !== runId) return;
+      audioSpeechResultCount = event.results.length;
+      if (audioRecitation.advancing) return;
+      const results = Array.from(event.results).slice(audioSpeechResultStartIndex);
+      const transcript = results.map(result => result[0].transcript).join(' ');
+      const currentPosition = audioRecitation.positions[audioRecitation.positionIndex];
+      const expected = currentPosition.targetAyahs[audioRecitation.targetIndex];
+      if (recitationMatchRatio(transcript, expected.text) >= 0.6 &&
+          results[results.length - 1]?.isFinal) {
+        completeAudioAyah(event.results.length);
+      } else if (results.some(result => result.isFinal)) {
+        document.getElementById('audioRecitationStatus').textContent = 'حاول مرة أخرى 🌱';
+      }
+    };
+    recognition.onerror = event => {
+      const status = document.getElementById('audioRecitationStatus');
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        status.textContent = 'لم يتم السماح باستخدام المايك. يمكنك استخدام التلميح أو الانتقال للموضع التالي.';
+        stopAudioRecognition();
+      } else if (event.error === 'audio-capture') {
+        status.textContent = 'تعذر الوصول إلى المايك. تحقق من صلاحياته ثم استخدم التلميح عند الحاجة.';
+        stopAudioRecognition();
+      } else if (event.error !== 'no-speech') {
+        status.textContent = 'تعذر التعرف على الصوت؛ حاول مرة أخرى أو استخدم التلميح.';
+      }
+    };
+    recognition.onend = () => {
+      if (!audioRecognitionActive || audioRecognition !== recognition ||
+          !audioRecitation || audioRecitation.id !== runId) return;
+      setTimeout(() => {
+        if (!audioRecognitionActive || audioRecognition !== recognition ||
+            !audioRecitation || audioRecitation.id !== runId) return;
+        try {
+          recognition.start();
+        } catch {
+          document.getElementById('audioRecitationStatus').textContent =
+            'تعذر إعادة تشغيل المايك. أوقفه ثم ابدأه مرة أخرى أو استخدم التلميح.';
+        }
+      }, 250);
+    };
+
+    audioRecognition = recognition;
+    audioRecognitionActive = true;
+    audioSpeechResultStartIndex = 0;
+    audioSpeechResultCount = 0;
+    document.getElementById('audioRecitationStatus').textContent = 'استمع للآية التالية وابدأ القراءة.';
+    renderAudioRecitationPosition();
+    try {
+      recognition.start();
+    } catch {
+      audioRecognitionActive = false;
+      audioRecognition = null;
+      document.getElementById('audioRecitationStatus').textContent =
+        'تعذر بدء المايك. تحقق من الصلاحيات ثم حاول مرة أخرى.';
+      renderAudioRecitationPosition();
+    }
+  }
+
+  function stopAudioRecognition() {
+    const recognition = audioRecognition;
+    audioRecognitionActive = false;
+    audioRecognition = null;
+    if (recognition) {
+      try {
+        recognition.stop();
+      } catch {
+        // The recognizer may already have stopped after a browser error.
+      }
+    }
+    if (document.getElementById('audioMicButton')) renderAudioRecitationPosition();
+  }
+
+  function completeAudioAyah(resultLength) {
+    if (!audioRecitation || audioRecitation.advancing) return;
+    const position = audioRecitation.positions[audioRecitation.positionIndex];
+    const ayah = position.targetAyahs[audioRecitation.targetIndex];
+    const withoutHint = !audioRecitation.hintedCurrent;
+    audioRecitation.matchedAyahs++;
+    if (withoutHint) audioRecitation.successfulWithoutHint++;
+    audioRecitation.acceptedAyahs.push({ ayah, withoutHint });
+    audioRecitation.advancing = true;
+    audioSpeechResultStartIndex = resultLength;
+    document.getElementById('audioRecitationStatus').textContent =
+      withoutHint ? 'أحسنت، تم تسميع الآية بنجاح ✓' : 'تمت مراجعة الآية بالتلميح ✓';
+    renderAudioRecitationPosition();
+    const runId = audioRecitation.id;
+    setTimeout(() => {
+      if (!audioRecitation || audioRecitation.id !== runId) return;
+      advanceAudioTarget();
+    }, 850);
+  }
+
+  function advanceAudioTarget() {
+    if (!audioRecitation) return;
+    audioRecitation.advancing = false;
+    audioSpeechResultStartIndex = audioSpeechResultCount;
+    audioRecitation.targetIndex++;
+    audioRecitation.revealedCurrent = false;
+    audioRecitation.hintedCurrent = false;
+    const position = audioRecitation.positions[audioRecitation.positionIndex];
+    if (audioRecitation.targetIndex >= position.targetAyahs.length) {
+      audioRecitation.positionIndex++;
+      audioRecitation.targetIndex = 0;
+      audioRecitation.acceptedAyahs = [];
+    }
+    if (audioRecitation.positionIndex >= audioRecitation.positions.length) {
+      finishAudioRecitationQuiz();
+      return;
+    }
+    document.getElementById('audioRecitationStatus').textContent = 'اقرأ الآية التالية عند الاستعداد.';
+    renderAudioRecitationPosition();
+  }
+
+  function revealAudioAyah() {
+    if (!audioRecitation || audioRecitation.advancing) return;
+    if (!audioRecitation.revealedCurrent) {
+      audioRecitation.revealedCurrent = true;
+      audioRecitation.hintedCurrent = true;
+      audioRecitation.revealedAyahs++;
+      document.getElementById('audioRecitationStatus').textContent =
+        'هذا تلميح؛ لن تُحتسب الآية ضمن التسميع دون مساعدة.';
+      renderAudioRecitationPosition();
+      return;
+    }
+    advanceAudioTarget();
+  }
+
+  function skipAudioPosition() {
+    if (!audioRecitation) return;
+    audioRecitation.positionIndex++;
+    audioRecitation.targetIndex = 0;
+    audioRecitation.acceptedAyahs = [];
+    audioRecitation.revealedCurrent = false;
+    audioRecitation.hintedCurrent = false;
+    audioRecitation.advancing = false;
+    audioSpeechResultStartIndex = audioSpeechResultCount;
+    if (audioRecitation.positionIndex >= audioRecitation.positions.length) {
+      finishAudioRecitationQuiz();
+      return;
+    }
+    document.getElementById('audioRecitationStatus').textContent = 'تم تجاوز الموضع. أكمل عندما تكون مستعداً.';
+    renderAudioRecitationPosition();
+  }
+
+  function finishAudioRecitationQuiz() {
+    if (!audioRecitation) return;
+    stopAudioRecognition();
+    const total = audioRecitation.totalAyahs;
+    const successful = audioRecitation.successfulWithoutHint;
+    const percent = Math.round((successful / total) * 100);
+    const grade = percent >= 90 ? 'ممتاز' : percent >= 75 ? 'جيد جداً' : 'يحتاج مراجعة';
+    document.getElementById('audioQuizSessionView').classList.add('hidden');
+    document.getElementById('audioQuizResultView').classList.remove('hidden');
+    document.getElementById('audioQuizResultPercent').textContent = `${percent}%`;
+    document.getElementById('audioQuizResultGrade').textContent = grade;
+    document.getElementById('audioQuizResultScore').textContent =
+      `سُمّعت ${successful} من ${total} آية بنجاح دون تلميح · تمت مراجعة ${audioRecitation.matchedAyahs} آية، وكُشف ${audioRecitation.revealedAyahs} بالتلميح.`;
+
+    const history = getAudioQuizHistory();
+    history.unshift({
+      date: new Date().toISOString(),
+      percent,
+      successful,
+      total,
+      grade
+    });
+    store.set('moeen_audio_quiz_history', JSON.stringify(history.slice(0, 20)));
+    renderAudioQuizHistory();
+  }
+
+  function getAudioQuizHistory() {
+    try {
+      const history = JSON.parse(store.get('moeen_audio_quiz_history', '[]'));
+      return Array.isArray(history) ? history : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function renderAudioQuizHistory() {
+    const history = getAudioQuizHistory();
+    document.getElementById('audioQuizHistory').innerHTML = history.length
+      ? history.map(item => `<div class="quiz-history-row">
+          <span>${new Date(item.date).toLocaleDateString('ar')}</span>
+          <span>${item.successful}/${item.total} · ${item.percent}%</span>
+          <strong style="color:var(--gold);">${escapeHtml(item.grade)}</strong>
+        </div>`).join('')
+      : 'لا توجد اختبارات سابقة';
+  }
+
+  function resetAudioRecitationQuiz() {
+    stopAudioRecognition();
+    audioRecitation = null;
+    document.getElementById('audioQuizResultView').classList.add('hidden');
+    document.getElementById('audioQuizSessionView').classList.add('hidden');
+    document.getElementById('audioQuizSetupView').classList.remove('hidden');
+    renderAudioQuizHistory();
   }
 
   // ===== 6. التحفيظ والمراجعة =====
